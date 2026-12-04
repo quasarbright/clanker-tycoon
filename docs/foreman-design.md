@@ -26,8 +26,8 @@ to keep it, one level up: you still fix instructions, but now some of them are a
 ## The shape (Mark's recommendation)
 
 **A second line.** At the board you buy Line 2, a second floor the same size as the first, with its
-own Supply, Pack and Dock. A tab per line runs across the top of the floor, each showing its
-ticket's progress, and the floor you're looking at is the line you're standing on. Both lines ship
+own Supply, Pack and Dock. Both lines are on screen side by side, smaller, and you scroll-zoom into
+the one you're working (Pam's B; Mike has turned down tabs twice, so Mark switched from tabs). Both lines ship
 to the same contracts. Lines feeding lines (one paints and boxes, the next makes crates) comes after
 this works.
 
@@ -73,9 +73,10 @@ Next) make two lines necessary from there on.
    - C: they only write instructions before the shift. Desk visits still come to you, which on two
      lines is more than you can keep up with.
 2. **How the second line looks.**
-   - **A (recommended):** a second floor of the same size with a tab per line. You watch one line
-     at a time, and the tabs show the other line's progress and any question waiting.
-   - B: one wide floor with line 2 to the right of line 1, everything on screen at a smaller size.
+   - A: a second floor of the same size with a tab per line. You watch one line at a time, and the
+     tabs show the other line's progress and any question waiting.
+   - **B (recommended, Pam and Mark):** both lines side by side on one screen, smaller, with scroll
+     zoom into one. Mike has turned down tabs twice ("No tabs. All at once in columns").
    - C: lines feed lines from the start (line 1's boxes go to line 2 to become crates).
 3. **Where a foreman comes from.**
    - **A (recommended):** train the Foreman skill on a robot you have. Your best robot gets promoted,
