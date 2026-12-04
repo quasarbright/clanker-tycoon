@@ -818,3 +818,17 @@ test("money is green, costs and losses red, everywhere (Mike, decision 82)", asy
   expect(await page.locator("#gameoverStats b").evaluateAll((els) => els.map((e) => [e.previousElementSibling.textContent, getComputedStyle(e).color])))
     .toEqual(expect.arrayContaining([["Total revenue", GREEN], ["Total costs", RED], ["Funds left", GREEN]]));
 });
+
+test("the next quarter's chat divider says New quarter, not Shift 1, again", async ({ page }) => {
+  await openBoard(page);
+  await page.locator("[data-contract]").first().click();
+  await page.click("#boardGo");
+  await page.evaluate(() => ct.hire("blip"));
+  await endShift(page);
+  await page.click('[data-go="board"]');
+  await page.locator("[data-contract]").first().click();
+  await page.click("#boardGo");
+  const dividers = await page.evaluate(() => ct.game.workers[0].log.filter((l) => l.kind === "divider" || l[2] === "divider").map((l) => l.text ?? l[1]));
+  expect(dividers.join("|")).not.toContain("again");
+  expect(dividers.at(-1)).toBe("New quarter");
+});

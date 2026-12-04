@@ -1519,8 +1519,9 @@ function openLevel(L, { again = false, shift = "restart", keepCrew = false, rela
     // The conversation carries on from shift to shift, with a divider where the new one starts.
     w.log = old.log ?? [];
     w.seen = old.seen;
-    if (ran) logLine(w, "sys", quarter && shift !== "new" ? `Shift ${quarter.shift}${shift === "restart" ? ", again" : ""}` : "New shift", "divider");
-    else if (keepCrew) logLine(w, "sys", "New quarter", "divider");
+    // A new quarter says so, never "Shift 1, again" (Darby's playtest, 2026-12-04).
+    if (keepCrew) logLine(w, "sys", "New quarter", "divider");
+    else if (ran) logLine(w, "sys", quarter && shift !== "new" ? `Shift ${quarter.shift}${shift === "restart" ? ", again" : ""}` : "New shift", "divider");
   }
   startShift(L, { again, crew: crewSummary(), quarter: quarter ? { shift: quarter.shift, money: Math.floor(quarter.money), done: quarter.done } : undefined,
     contracts: L.contracts ? { picked: L.contracts.map(({ id, color, count, pay }) => ({ id, color, count, pay })), machines: biz?.machines.map((x) => x.key) ?? [], floor: biz?.floor.at } : undefined });
