@@ -494,7 +494,7 @@ const itemHTML = (it, clickable = false) => it.kind === "crate"
 // floor to walk to that spot.
 floor.addEventListener("click", (e) => {
   if (editing) return;
-  if (phase === "plan") { nudgeStart(); return; }
+  if (phase === "plan") { nudgeStart("floor"); return; }
   if (phase !== "run" || paused || !game || game.over) return;
   const pick = e.target.closest("[data-pick]");
   const st = e.target.closest(".ct-st");
@@ -520,7 +520,7 @@ function steerFromKeys() {
 }
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && phase === "run" && !game.over) { setPaused(!paused); return; }
-  if (phase === "plan" && !typing(e) && /^(w|a|s|d|arrow.*| )$/.test(e.key.toLowerCase())) { e.preventDefault(); nudgeStart(); return; }
+  if (phase === "plan" && !typing(e) && /^(w|a|s|d|arrow.*| )$/.test(e.key.toLowerCase())) { e.preventDefault(); nudgeStart("key"); return; }
   if (phase !== "run" || paused || typing(e) || e.metaKey || e.ctrlKey) return;
   const key = e.key.toLowerCase();
   if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
@@ -540,7 +540,7 @@ window.addEventListener("blur", () => { keysDown.clear(); steerFromKeys(); });
 /** The Start button: the clock starts, you and your crew start moving, hiring closes. */
 function begin({ force = false } = {}) {
   if (started || phase !== "plan") return;
-  if (!force && startBlocker()) { nudgeStart(); return; }
+  if (!force && startBlocker()) { nudgeStart("start"); return; }
   if (editing) closeEditor();
   // Something you bought and didn't place or set aside goes into the nearest free slot (Mark's spec).
   if (onBusinessFloor() && biz.floor.fresh?.length) {
@@ -622,8 +622,12 @@ function renderShiftCost(short) {
   el.innerHTML = `This shift <b class="ct-loss">$${c.pay}</b> <i>·</i> funds after <b class="${c.covers ? "" : "is-plain"}">${money(c.after)}</b> <i>·</i> `
     + (c.covers ? (quarter.shift >= level.quarter.shifts ? "the last shift" : "covers the rest of the quarter") : `<span class="is-bad">short for shift ${c.shortAt}</span>`);
 }
-function nudgeStart() {
-  logEvent(null, "start_blocked", { why: startBlocker() });
+/** Wiggle Start: you tried to move (a click on the floor, a movement key) or pressed Start before the
+ *  shift could begin. Only a real blocker logs start_blocked, always with its reason; moving before
+ *  Start when nothing blocks it is a start_nudge (Mike's log, 2026-12-04, had start_blocked with no why). */
+function nudgeStart(via) {
+  const why = startBlocker();
+  logEvent(null, why ? "start_blocked" : "start_nudge", why ? { why, via } : { via });
   const b = $("#goBtn");
   b.classList.remove("is-nudged"); void b.offsetWidth; b.classList.add("is-nudged");
 }

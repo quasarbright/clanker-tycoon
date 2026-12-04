@@ -261,7 +261,7 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
   full and scaled numbers, funds, reputation, loans, crew), `pick`, `recruit`, `train`, `buy`,
   `borrow`, `quarter_start`, `quarter_settle` (each contract, crew pay, funds and reputation before
   and after), `gameover`, `new_run`, `pause`/`resume`, `restart_shift`, `end_card`, `menu`,
-  `chat_open`, `start_blocked` (with why), `sound` (the speaker button), the floor editor (`floor_edit`, `floor_move`,
+  `chat_open`, `start_blocked` (with why), `start_nudge` (moving before Start), `sound` (the speaker button), the floor editor (`floor_edit`, `floor_move`,
   `floor_done`, `floor_keep`, `floor_auto`), and `error`/`llm_error` (uncaught errors, console.error,
   failed model calls). Mike (2026-11-18): logs "pretty comprehensive, so if I do a playtest and then
   I report that something was weird ... you will be able to look at logs".

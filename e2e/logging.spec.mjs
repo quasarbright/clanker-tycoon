@@ -70,3 +70,23 @@ test("the web build keeps the log in the browser; a small Download log link save
   await page.goto("/?playlog");
   await expect(page.locator("#downloadLog")).toBeHidden();
 });
+
+test("moving before Start logs a start_nudge; start_blocked only for a real blocker, always with why", async ({ page }) => {
+  const lines = await capture(page);
+  await page.goto("/?playlog");
+  await page.evaluate(() => localStorage.setItem("clanker-tycoon:tutorial-seen", "1"));
+  await page.evaluate(() => { ct.license("Clank & Sons", "Mike"); ct.goLevel(7); });
+  // Q1 shift 1, just you (Mike's log, 2026-12-04): nothing blocks Start, so a key or a floor click is a nudge.
+  await page.locator("[data-contract]").first().click();
+  await page.click("#boardGo");
+  expect(await page.evaluate(() => ct.startBlocker())).toBe(null);
+  await page.keyboard.press("d");
+  await page.click("#floor", { position: { x: 40, y: 40 } });
+  // A robot with no instructions really does block Start.
+  await page.evaluate(() => { ct.biz.crew = ["blip"]; ct.biz.money = 300; ct.hire("blip"); });
+  await page.click("#floor", { position: { x: 40, y: 40 } }); // (Blip's chat has the keyboard now)
+  await flush(page);
+  await expect.poll(() => lines.filter((l) => l.type.startsWith("start_")).length).toBe(3);
+  const starts = lines.filter((l) => l.type.startsWith("start_")).map((l) => [l.type, l.via, !!l.why]);
+  expect(starts).toEqual([["start_nudge", "key", false], ["start_nudge", "floor", false], ["start_blocked", "floor", true]]);
+});

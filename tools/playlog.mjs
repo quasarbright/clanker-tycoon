@@ -43,7 +43,8 @@ export function describe(l) {
     case "hire": return `scheduled ${l.worker}`;
     case "fire": return `took ${l.worker} off the shift`;
     case "start": return `START with ${(l.crew ?? []).map((c) => c.worker ?? c.id ?? c).join(", ") || "nobody"}`;
-    case "start_blocked": return `pressed Start but it's blocked: ${l.why}`;
+    case "start_blocked": return `${l.via === "start" || !l.via ? "pressed Start" : `tried to move (${l.via})`} but Start is blocked: ${l.why}`;
+    case "start_nudge": return `tried to move (${l.via}) before pressing Start`;
     case "chat": return `${l.who === "you" ? `you → ${l.worker}` : l.who === "sys" ? `[${l.worker}]` : `${l.worker}`}${l.kind ? ` (${l.kind})` : ""}: ${l.text}${l.effect ? `  [${l.effect}]` : ""}`;
     case "chat_open": return `opened ${l.worker}'s chat`;
     case "instructions": return `${l.worker} ${l.changed ? "changed" : "wrote"} instructions: ${l.text}`;
