@@ -52,8 +52,6 @@ function repay(loans, pay) {
 /** What goes to the lender out of a contract's pay, given what's owed now. */
 export const repayOf = (biz, pay) => repay([...biz.loans], pay);
 
-/** Shifts in a quarter; every contract is due at its end. */
-export const QUARTER_SHIFTS = 3;
 
 /**
  * Machines. A machine with a `station` stands on your floor (you place it, floor.js): you can own
@@ -182,13 +180,21 @@ export function train(biz, c, skill) {
 // One board per quarter: a contract in a small and a large size (same color, so you take one or
 // neither) and a side contract of another color. Boxes of 3; pay when they've all shipped. The
 // supply only gives out red, so blue and green need a paint machine.
+// Quarters start short and loose and ramp to tight (decision 103, Mike: "start out with short
+// rounds and way more time than you need ... ramp up to the point where you'll barely be able to
+// meet your quotas"): each board has its own number of shifts, and every contract is due at the end
+// of the last one.
 const TIERS = [
   // Boards 1 and 2 have no side contract: it would be painted, and Machines opens in quarter 3 (decision 94).
-  { main: { color: "red", small: [24, 90], large: [33, 150] }, side: null }, // one person by hand (decision 96)
-  { main: { color: "red", small: [54, 230], large: [99, 450] }, side: null },
-  { main: { color: "green", small: [12, 330], large: [18, 510] }, side: { color: "red", count: 75, pay: 310 } },
-  { main: { color: "blue", small: [15, 420], large: [22, 620] }, side: { color: "red", count: 78, pay: 360 } },
+  { shifts: 1, main: { color: "red", small: [3, 50], large: null }, side: null }, // you alone, 3 boxes (Mike)
+  { shifts: 1, main: { color: "red", small: [5, 60], large: [8, 100] }, side: null },
+  { shifts: 2, main: { color: "green", small: [6, 180], large: [9, 270] }, side: { color: "red", count: 30, pay: 130 } },
+  { shifts: 3, main: { color: "green", small: [12, 330], large: [18, 510] }, side: { color: "red", count: 75, pay: 310 } },
+  { shifts: 3, main: { color: "blue", small: [15, 420], large: [22, 620] }, side: { color: "red", count: 78, pay: 360 } },
 ];
+const tierOf = (biz) => TIERS[Math.min(biz.quarters, TIERS.length - 1)];
+/** Shifts in this quarter (decision 103: 1, 1, 2, 3, 3, then 3). Every contract is due at the end of the last. */
+export const shiftsOf = (biz) => tierOf(biz).shifts;
 
 export function newBusiness() {
   // `machines` are the floor machines you bought ({ id, key }: the shop item and its station),
@@ -234,14 +240,15 @@ export function cheapestWage(biz, candidates) {
  * 15% more pay per quarter.
  */
 export function board(biz) {
-  const T = TIERS[Math.min(biz.quarters, TIERS.length - 1)], extra = Math.max(0, biz.quarters - (TIERS.length - 1));
+  const T = tierOf(biz), extra = Math.max(0, biz.quarters - (TIERS.length - 1));
   const pay = (p) => Math.round((p * 1.15 ** extra) / 10) * 10;
   const needs = (color) => (color === "red" ? null : "paint");
   const q = biz.quarters;
   // Clients offer less of everything (size and pay) to a business with a worse reputation.
   return [
     { id: `${q}-s`, size: "small", color: T.main.color, count: T.main.small[0], pay: pay(T.main.small[1]), needs: needs(T.main.color) },
-    { id: `${q}-l`, size: "large", color: T.main.color, count: T.main.large[0], pay: pay(T.main.large[1]), needs: needs(T.main.color) },
+    // Board 1 has one contract only; it counts as a Small for reputation.
+    ...(T.main.large ? [{ id: `${q}-l`, size: "large", color: T.main.color, count: T.main.large[0], pay: pay(T.main.large[1]), needs: needs(T.main.color) }] : []),
     ...(T.side ? [{ id: `${q}-x`, size: "side", color: T.side.color, count: T.side.count, pay: pay(T.side.pay), needs: needs(T.side.color) }] : []),
     // Once you own an assembler, a crates contract too: a red, a blue and a green box each, so it
     // also needs paint (decision 85).
@@ -289,6 +296,8 @@ export const machineAt = (biz, key) => SHOP.find((m) => m.id === biz.machines.fi
 /** Can this contract join the ones already picked? One contract per color. */
 export const clashes = (picked, c) => picked.some((p) => p.id !== c.id && p.color === c.color);
 
+/** "1 shift", "3 shifts". */
+export const shiftsText = (n) => `${n} ${n === 1 ? "shift" : "shifts"}`;
 const list = (cs) => cs.map((c) => (c.color === "crate" ? `${c.count} crates` : `${c.count} ${c.color} boxes`)).join(", ").replace(/, ([^,]*)$/, " and $1");
 
 /** The parts of a level that come from your floor: its stations as you laid them out (the
@@ -315,10 +324,10 @@ export function quarterLevel(base, biz, contracts, candidates = []) {
     roster: Object.fromEntries(candidates.filter((c) => biz.crew.includes(c.id)).map((c) => [c.id, robotOf(biz, c)])),
     caps,
     order: contracts.map((c) => ({ color: c.color, count: c.count })),
-    quarter: { shifts: QUARTER_SHIFTS, budget: biz.money },
+    quarter: { shifts: shiftsOf(biz), budget: biz.money },
     contracts,
     owner: biz.owner, business: biz.name, // the robots call you by name (decision 74)
-    start: `Ship ${list(contracts)} by the end of the quarter, ${QUARTER_SHIFTS} shifts. Each contract pays when all its boxes have shipped (up to $${pay}). ${WORDS.crewPay} comes out of your funds at <b>Start</b>.`,
+    start: `Ship ${list(contracts)} by the end of the quarter, ${shiftsText(shiftsOf(biz))}. Each contract pays when all its boxes have shipped (up to $${pay}). ${WORDS.crewPay} comes out of your funds at <b>Start</b>.`,
   };
 }
 

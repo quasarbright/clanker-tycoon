@@ -27,11 +27,11 @@ test("a run's business, UI and errors all reach the play log", async ({ page }) 
   await page.click("#licenseGo");
   await expect(page.locator("#boardScreen")).toBeVisible();
   // Quarter 2, short of money: the lender peeks out beside a recruit (decision 94).
-  await page.evaluate(() => { ct.biz.quarters = 1; ct.biz.money = 30; ct.openBoard(); });
+  await page.evaluate(() => { ct.biz.quarters = 3; ct.biz.money = 30; ct.openBoard(); }); // board 4: three shifts
   await page.locator("[data-lender]").first().click();
   await page.click('[data-loan="0"]');
   await page.locator("[data-recruit]").first().click();
-  await page.locator("[data-contract]").first().click();
+  await page.click('[data-contract$="-x"]');
   await page.click("#boardGo");
   await page.evaluate(() => { ct.hire("blip"); ct.setPaused(true); ct.setPaused(false); });
   for (let s = 1; s <= 3; s++) { await endShift(page, s < 3 ? [2 * s] : []); if (s < 3) await page.click('[data-go="next"]'); }

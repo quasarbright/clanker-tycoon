@@ -132,7 +132,7 @@ async function playRun(name, quarters) {
     }
     const wage = crew.reduce((a, [id]) => a + L.roster[id].wage, 0);
     let budget = biz.money, done = L.order.map(() => 0), shifts = 0;
-    for (let s = 1; s <= B.QUARTER_SHIFTS; s++) {
+    for (let s = 1; s <= L.quarter.shifts; s++) {
       if (budget < wage) break; // can't pay this crew
       budget -= wage; shifts++;
       const g = newGame(L, crew.map(([id]) => L.roster[id]), q * 10 + s, { done });

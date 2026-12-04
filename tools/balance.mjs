@@ -4,7 +4,7 @@
 import { newGame, step, setProgram, toolNamesFor, RULES } from "../src/sim.js";
 import { parseProgram, checkProgram } from "../src/lang.js";
 import { LEVELS } from "../src/levels.js";
-import { board, quarterLevel, payouts, SHOP, QUARTER_SHIFTS, newBusiness, buy } from "../src/business.js";
+import { board, shiftsOf, shiftsText, quarterLevel, payouts, SHOP, newBusiness, buy } from "../src/business.js";
 import { placeLeftovers, place } from "../src/floor.js";
 
 const robot = (id, skills, attributes = []) => ({ id, name: id, skills, attributes, wage: 5 + 5 * (skills.length + attributes.length) });
@@ -150,13 +150,13 @@ const LAYOUTS = [
   ["swapped (Supply 3, Pack 5)", { SUPPLY: 3, PACK: 5 }],
   ["tidy (Supply 4, Pack 5)", { SUPPLY: 4, PACK: 5 }],
 ];
-for (const [layout, at] of LAYOUTS) for (let quarters = 0; quarters < 4; quarters++) {
-  console.log(`\nBoard ${quarters + 1} (${QUARTER_SHIFTS} shifts), ${layout}`);
+for (const [layout, at] of LAYOUTS) for (let quarters = 0; quarters < 5; quarters++) {
+  console.log(`\nBoard ${quarters + 1} (${shiftsText(shiftsOf({ quarters }))}), ${layout}`);
   for (const pick of picks(board({ quarters }))) {
     const paint = pick.some((c) => c.needs), red = pick.some((c) => !c.needs);
     console.log(`  ${pick.map((c) => `${c.count} ${c.color} $${c.pay}`).join(" + ")}`);
     for (const m of paint ? SHOP.filter((x) => x.kind === "paint") : [null]) {
-      const b = { ...newBusiness(), money: 9999 };
+      const b = { ...newBusiness(), money: 9999, quarters };
       Object.assign(b.floor.at, at);
       if (m) { buy(b, m.id); placeLeftovers(b.floor); }
       const L = quarterLevel(Q, b, pick);

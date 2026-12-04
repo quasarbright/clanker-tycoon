@@ -15,7 +15,7 @@ import { startShift, logEvent, downloadLog } from "./playlog.js";
 import { SLOTS, ANCHORS, NEVER_STORED, inSlot, place, store, keepInStorage, placeLeftovers } from "./floor.js";
 import { headLooks, toolLooks, faceHTML, ownerHeadSVG, ownerHatSVG, ownerPhoto } from "./looks.js";
 import { newQuarter, shiftPayroll, payShift, closeShift, nextShift, restartShift, money, signed as signedText, shippedOf, shiftCost } from "./quarter.js";
-import { LENDER, payBackOf, SHOP, QUARTER_SHIFTS, newBusiness, board, hasMachine, missingFor, trainableNow, canAdd, floorLevel, buy, owns, quarterLevel, payouts, settle, borrow, repayOf, forecast, debtOf, shareOf,
+import { LENDER, payBackOf, SHOP, shiftsOf, shiftsText, newBusiness, board, hasMachine, missingFor, trainableNow, canAdd, floorLevel, buy, owns, quarterLevel, payouts, settle, borrow, repayOf, forecast, debtOf, shareOf,
   RECRUITS, recruitPrice, TRAIN_PRICE, OPENS, isOpen, justOpened, TRAINABLE, TRAINABLE_ATTRS, robotOf, recruit, train, recruitOffers, machineOffers, crewCost,
   randomBusinessName, outOfBusiness, START_MONEY, cheapestWage } from "./business.js";
 import { headline } from "./headlines.js";
@@ -1860,14 +1860,15 @@ function renderBoard() {
   const L = biz.last;
   $("#boardLast").hidden = !L;
   if (L) $("#boardLast").innerHTML = `${WORDS.lastQuarter}: ${L.won} of ${L.of} ${L.of === 1 ? "contract" : "contracts"} shipped, <b class="${L.net >= 0 ? "is-in" : "is-out"}">${signed(L.net)}</b>`;
-  $("#boardShifts").textContent = `${QUARTER_SHIFTS} shifts. Every contract is due at the end of the last one.`;
+  const shifts = shiftsOf(biz); // quarters ramp from 1 shift to 3 (decision 103)
+  $("#boardShifts").textContent = `${shiftsText(shifts)}. ${shifts === 1 ? "Every contract is due at the end of it." : "Every contract is due at the end of the last one."}`;
   // The lender has his own spot beside Funds, from quarter 1 (decision 100), and still peeks out
   // beside anything you can't afford; either one opens his loan slip. What you owe him sits under him.
   const n = biz.loans.length;
   $("#bizOwed").hidden = !n;
   if (n) $("#bizOwed").innerHTML = `<span>Owe the lender $${debtOf(biz)}</span><i> · </i><span>${now} of every contract</span>`; // two lines under him
   // "Can't afford" counts what's left after paying the crew for the whole quarter (decision 94).
-  const spendable = biz.money - (biz.crew.length ? crewCost(biz, CANDIDATES) * QUARTER_SHIFTS : 0);
+  const spendable = biz.money - (biz.crew.length ? crewCost(biz, CANDIDATES) * shifts : 0);
   const peek = (price) => (price > spendable ? lenderPeekHTML() : "");
   // Every shop card's action column has the same two rows, so buttons sit in the same spot.
   const shopAct = (button, price) => `${button}<div class="ct-short-slot">${shortNote(price)}</div><div class="ct-peek-slot">${peek(price)}</div>`;
@@ -1889,19 +1890,21 @@ function renderBoard() {
     c.needs ? `<span class="ct-offer-keep">Painted: the supply only gives out red.</span>` : ""}${about ? `<span class="ct-offer-keep">${about}</span>` : ""}</div>`;
   $("#offers").classList.toggle("has-crates", !!crates);
   $("#offers").classList.toggle("is-one", !side && !crates);
-  $("#offers").innerHTML = `<div class="ct-offer ct-pair ${isOn(small) || isOn(large) ? "is-picked" : ""}">
+  // A contract that comes in one size only (board 1, decision 103; the side contract): one Take it button.
+  const single = (c, kind) => `
+    <div class="ct-offer ct-side ${isOn(c) ? "is-picked" : ""}">
+      ${offerHead(c.color, `${cap(c.color)} boxes`, kind)}
+      <div class="ct-sizes"><button type="button" class="ct-size ${isOn(c) ? "is-on" : ""}" data-contract="${c.id}" ${blocked(c) ? "disabled" : ""}>
+        <span class="ct-size-name">${isOn(c) ? CHECK : ""}${isOn(c) ? "Taking it" : "Take it"}</span>
+        ${offerNumbers(c)}${keepLine(c)}
+      </button></div>
+      ${offerFoot(c)}
+    </div>`;
+  $("#offers").innerHTML = `${large ? `<div class="ct-offer ct-pair ${isOn(small) || isOn(large) ? "is-picked" : ""}">
       ${offerHead(small.color, `${cap(small.color)} boxes`, "Pick one size")}
       <div class="ct-sizes">${size(small)}${size(large)}</div>
       ${offerFoot(small)}
-    </div>${side ? `
-    <div class="ct-offer ct-side ${isOn(side) ? "is-picked" : ""}">
-      ${offerHead(side.color, `${cap(side.color)} boxes`, "Side contract")}
-      <div class="ct-sizes"><button type="button" class="ct-size ${isOn(side) ? "is-on" : ""}" data-contract="${side.id}" ${blocked(side) ? "disabled" : ""}>
-        <span class="ct-size-name">${isOn(side) ? CHECK : ""}${isOn(side) ? "Taking it" : "Take it"}</span>
-        ${offerNumbers(side)}${keepLine(side)}
-      </button></div>
-      ${offerFoot(side)}
-    </div>` : ""}${crates ? `
+    </div>` : single(small, "Contract")}${side ? single(side, "Side contract") : ""}${crates ? `
     <div class="ct-offer ct-side ${isOn(crates) ? "is-picked" : ""}">
       ${offerHead("crate", "Crates", "Assembler contract")}
       <div class="ct-sizes"><button type="button" class="ct-size ${isOn(crates) ? "is-on" : ""}" data-contract="${crates.id}" ${blocked(crates) ? "disabled" : ""}>
@@ -1923,7 +1926,7 @@ function renderBoard() {
   $("#boardGo").textContent = WORDS.startQuarter;
   $("#boardNote").className = picked.length ? "ct-planbar-note" : "ct-planbar-note ct-pick-first";
   $("#boardNote").textContent = !picked.length ? WORDS.pickFirst
-    : `${total} boxes in ${QUARTER_SHIFTS} shifts. A contract only pays if all its boxes ship.`;
+    : `${total} boxes in ${shiftsText(shifts)}. A contract only pays if all its boxes ship.`;
   // The quarter at a glance: your money is the budget wages come out of (you don't know them until
   // the shifts run), and what the picked contracts bring in at the end if they all ship.
   const f = forecast(biz, picked);
@@ -2200,20 +2203,20 @@ $("#boardGo").addEventListener("click", () => {
 // A shift of the quarter ended: everything shipped, there's another shift, or the quarter's over.
 // At the end each contract that shipped in full pays, and part of it goes to the lender if you owe him.
 function endBusinessShift(won, last, done, total, shippedBefore) {
-  const cs = level.contracts, n = quarter.shift;
-  logEvent(game.t, "end", { won, contracts: cs.map((c) => c.id), quarter: { shift: n, of: QUARTER_SHIFTS }, shipped: `${done}/${total}`, labor: Math.round(game.laborCost), money: Math.floor(quarter.money), crew: crewSummary() });
+  const cs = level.contracts, n = quarter.shift, of = level.quarter.shifts;
+  logEvent(game.t, "end", { won, contracts: cs.map((c) => c.id), quarter: { shift: n, of }, shipped: `${done}/${total}`, labor: Math.round(game.laborCost), money: Math.floor(quarter.money), crew: crewSummary() });
   const over = won || last;
   const loansAfter = [...biz.loans]; // payouts takes the lender's cut out of these
   const pays = payouts(cs, quarter.done, loansAfter);
   const owedAfter = over ? loansAfter.reduce((a, l) => a + l, 0) : 0;
   const paid = pays.reduce((a, p) => a + p.pay, 0), cut = pays.reduce((a, p) => a + p.cut, 0);
   const shipped = pays.filter((p) => p.won).length;
-  $("#endTitle").textContent = won ? (n < QUARTER_SHIFTS ? "Quarter over early" : "Every contract shipped") : over ? "Quarter over" : `Shift ${n} done`;
-  const shiftsLeft = QUARTER_SHIFTS - n;
+  $("#endTitle").textContent = won ? (n < of ? "Quarter over early" : "Every contract shipped") : over ? "Quarter over" : `Shift ${n} done`;
+  const shiftsLeft = of - n;
   quarter.payout = over ? paid - cut : 0;
   // No mascot on the business cards: that face is the lender's, and sits by his cut in the recap.
   $("#endScreen .ct-mascot").hidden = true;
-  $("#endNote").textContent = won ? earlyLine(n, QUARTER_SHIFTS)
+  $("#endNote").textContent = won ? earlyLine(n, of)
     : over ? (shipped ? `${shipped} of ${cs.length} contracts shipped in full and paid. ${cs.length - shipped === 1 ? "The other pays nothing." : "The others pay nothing."}` : "No contract shipped in full, so nobody pays.")
     : `${shiftsLeft} ${shiftsLeft === 1 ? "shift" : "shifts"} left. Your crew and their instructions stay; change who's on the shift before the next one if you like.`;
   // Each contract: its ticket, what shipped of it, and (at the end) what it paid.

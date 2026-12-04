@@ -9,9 +9,37 @@ import { LEVELS } from "../src/levels.js";
 const BASE = LEVELS.find((l) => l.business);
 const bot = (id, skills = [], attributes = []) => ({ id, name: id, skills, attributes });
 
-test("board 1 is sized for one person by hand: 24 for $90 or 33 for $150 (decision 96)", () => {
-  const [small, large] = B.board(B.newBusiness());
-  assert.deepEqual([small.count, small.pay, large.count, large.pay], [24, 90, 33, 150]);
+test("board 1 is one contract of 3 red for $50 over one shift, just you (decision 103)", () => {
+  const b = B.newBusiness();
+  assert.deepEqual(B.board(b).map((c) => [c.size, c.color, c.count, c.pay]), [["small", "red", 3, 50]]);
+  assert.equal(B.quarterLevel(BASE, b, B.board(b)).quarter.shifts, 1);
+});
+
+test("quarters ramp from short to long: 1, 1, 2, 3, 3 shifts, then 3 (decision 103)", () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 9].map((quarters) => B.shiftsOf({ quarters })), [1, 1, 2, 3, 3, 3, 3]);
+  const sizes = (quarters) => B.board({ ...B.newBusiness(), quarters }).map((c) => `${c.size} ${c.count} ${c.color} $${c.pay}`);
+  assert.deepEqual(sizes(1), ["small 5 red $60", "large 8 red $100"]);
+  assert.deepEqual(sizes(2), ["small 6 green $180", "large 9 green $270", "side 30 red $130"]);
+  assert.deepEqual(sizes(3), ["small 12 green $330", "large 18 green $510", "side 75 red $310"]);
+  assert.deepEqual(sizes(4), ["small 15 blue $420", "large 22 blue $620", "side 78 red $360"]);
+});
+
+test("a solo perfect player ships board 1 with more than half the shift left", async () => {
+  const { newGame, step, playerGo } = await import("../src/sim.js");
+  const b = B.newBusiness();
+  const L = B.quarterLevel(BASE, b, B.board(b));
+  const g = newGame(L, [], 1);
+  const next = () => {
+    const p = g.player, pack = g.stations.PACK;
+    if (p.holding?.kind === "box") return ["DOCK", { action: "putDown" }];
+    if (p.holding) return ["PACK", { action: "putDown" }];
+    if (pack.some((i) => i.kind === "box" && !i.building)) return ["PACK", { action: "pickUp" }];
+    if (pack.filter((i) => i.kind === "widget").length >= 3) return ["PACK", { action: "pack" }];
+    return ["SUPPLY", { action: "pickUp" }];
+  };
+  while (!g.over && g.t < L.shift) { if (!g.player.act) playerGo(g, ...next()); step(g, 1 / 30); g.events.length = 0; }
+  assert.equal(g.order[0].done, 3);
+  assert.ok(g.t < L.shift / 2, `shipped at ${g.t.toFixed(0)} s of ${L.shift}`);
 });
 
 test("you start with $100 of your own, no debt, and nobody but you (decision 95)", () => {
@@ -31,7 +59,7 @@ test("wages: $5 + $5 a skill or trait, and a third skill or third trait adds $20
 });
 
 test("the board: a small and a large of one color, and from quarter 3 a side contract of another", () => {
-  for (let q = 0; q < 2; q++) assert.deepEqual(B.board({ ...B.newBusiness(), quarters: q }).map((c) => c.size), ["small", "large"], "no side contract before Machines opens (decision 94)");
+  assert.deepEqual(B.board({ ...B.newBusiness(), quarters: 1 }).map((c) => c.size), ["small", "large"], "no side contract before Machines opens (decision 94)");
   for (let q = 2; q < 6; q++) {
     const [small, large, side] = B.board({ ...B.newBusiness(), quarters: q });
     assert.equal(small.size, "small"); assert.equal(large.size, "large"); assert.equal(side.size, "side");
@@ -201,7 +229,7 @@ test("the quarter's level: stations are what's placed on your floor, at your lay
   assert.deepEqual(L.positions.PAINT, F.SLOTS[1]);
   assert.equal(L.wearOf.PAINT, 5);
   assert.equal(L.caps.PACK, 9);
-  assert.equal(L.quarter.shifts, B.QUARTER_SHIFTS);
+  assert.equal(L.quarter.shifts, 2);
   assert.deepEqual(L.order, [{ color: small.color, count: small.count }, { color: side.color, count: side.count }]);
   assert.equal(L.roster.pip.wage, 10);
 });

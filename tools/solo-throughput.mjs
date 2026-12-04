@@ -2,7 +2,7 @@
 //   node tools/solo-throughput.mjs
 import { newGame, step, playerGo } from "../src/sim.js";
 import { LEVELS } from "../src/levels.js";
-import { newBusiness, quarterLevel, QUARTER_SHIFTS } from "../src/business.js";
+import { newBusiness, quarterLevel } from "../src/business.js";
 import { place } from "../src/floor.js";
 const base = LEVELS.find((L) => L.id === 7);
 function nextMove(g) {
@@ -21,5 +21,5 @@ for (const [name, fix] of [["starting floor (Supply by the Dock)", () => {}], ["
     while (g.t < L.shift) { if (!g.player.act) playerGo(g, ...nextMove(g)); step(g, 1 / 30); g.events.length = 0; }
     return g.order[0].done;
   });
-  console.log(`${name}: layout ${JSON.stringify(biz.floor.at)}; boxes per ${L.shift}s shift: ${per.join(", ")}; x${QUARTER_SHIFTS} shifts = ${per.map((n) => n * QUARTER_SHIFTS).join(", ")}`);
+  console.log(`${name}: layout ${JSON.stringify(biz.floor.at)}; boxes per ${L.shift}s shift: ${per.join(", ")}; x${L.quarter.shifts} shifts = ${per.map((n) => n * L.quarter.shifts).join(", ")}`);
 }

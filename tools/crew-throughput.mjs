@@ -4,7 +4,7 @@
 import { newGame, step, setProgram, playerGo, toolNamesFor } from "../src/sim.js";
 import { parseProgram, checkProgram } from "../src/lang.js";
 import { LEVELS } from "../src/levels.js";
-import { newBusiness, quarterLevel, QUARTER_SHIFTS } from "../src/business.js";
+import { newBusiness, quarterLevel } from "../src/business.js";
 import { place } from "../src/floor.js";
 
 const base = LEVELS.find((L) => L.id === 7);
@@ -39,7 +39,7 @@ function quarter(biz, you, seed) {
   const L = quarterLevel(base, biz, [{ id: "x", color: "red", count: 999, pay: 1 }]);
   let done = [0];
   const per = [];
-  for (let shift = 1; shift <= QUARTER_SHIFTS; shift++) {
+  for (let shift = 1; shift <= L.quarter.shifts; shift++) {
     const g = newGame(L, [hauler, packer], seed * 10 + shift, { done });
     setProgram(g, g.workers[0], program(hauler, L, HAUL));
     setProgram(g, g.workers[1], program(packer, L, PACK));

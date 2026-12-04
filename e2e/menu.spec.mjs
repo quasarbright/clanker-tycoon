@@ -54,9 +54,8 @@ test("a run saves itself: Continue picks it up at the board, and mid-quarter at 
   await page.click('[data-menu="continue"]');
   await expect(page.locator("#boardScreen")).toBeVisible();
   // Into a quarter with a robot who has instructions, then one shift played.
-  await page.evaluate(() => { ct.biz.crew = ["blip"]; ct.biz.money = 300; ct.openBoard(); });
-  const [small] = await page.locator("[data-contract]").evaluateAll((els) => els.map((e) => e.dataset.contract));
-  await page.click(`[data-contract="${small}"]`);
+  await page.evaluate(() => { ct.biz.crew = ["blip"]; ct.biz.money = 300; ct.biz.quarters = 3; ct.openBoard(); }); // board 4: three shifts
+  await page.click('[data-contract$="-x"]');
   await page.click("#boardGo");
   await page.evaluate(() => {
     ct.useFakeLlm(async () => ({ reply: "On it.", instructions: "carry reds to pack", problem: "", program: `while (needs("red") > 0) { move("SUPPLY"); pickUp("red"); move("PACK"); putDown(); }` }));

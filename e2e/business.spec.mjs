@@ -19,6 +19,9 @@ async function openBoard(page, q = 0, crew = ["blip", "pip"]) {
 /** Every section open (quarter 4 on, decision 94). */
 const ALL_OPEN = 3;
 const contracts = (page) => page.locator("[data-contract]");
+/** Board 4 is the first three-shift quarter (decision 103); its side contract is red, so it needs no machine. */
+const LONG = 3;
+const pickSide = (page) => page.click('[data-contract$="-x"]');
 /** Finish the running quarter's shift as if `fill` boxes of each contract shipped (all, by default). */
 const endShift = (page, fill = []) => page.evaluate((fill) => {
   ct.begin(); ct.step(1);
@@ -28,9 +31,14 @@ const endShift = (page, fill = []) => page.evaluate((fill) => {
   g.events.push({ type: "end" }); ct.step(0);
 }, fill);
 
-test("the board fits the window, offers Small and Large, and Start waits for a pick", async ({ page }) => {
+test("the board fits the window, board 1 offers one contract and board 2 Small and Large, and Start waits for a pick", async ({ page }) => {
   const errors = await openBoard(page);
+  await expect(contracts(page)).toHaveCount(1); // board 1: just 3 red (decision 103)
+  await expect(page.locator("[data-contract] .ct-size-name")).toHaveText("Take it");
+  await expect(page.locator("#boardShifts")).toHaveText("1 shift. Every contract is due at the end of it.");
+  await page.evaluate(() => { ct.biz.quarters = 1; ct.openBoard(); });
   await expect(contracts(page)).toHaveCount(2); // no side contract on boards 1 and 2 (decision 94)
+  await page.evaluate(() => { ct.biz.quarters = 0; ct.openBoard(); });
   await expect(page.locator("#boardGo")).toBeDisabled();
   await expect(page.locator("#boardNote")).toHaveText("← Pick a contract first");
   await expect(page.locator("#forecast")).toBeEmpty();
@@ -217,9 +225,8 @@ test("recruit a cheap robot and train them in the same visit", async ({ page }) 
 });
 
 test("a quarter: schedule the crew, a faked model gives instructions, robots ship, contracts pay", async ({ page }) => {
-  const errors = await openBoard(page);
-  const [small] = await contracts(page).evaluateAll((els) => els.map((e) => e.dataset.contract));
-  await page.click(`[data-contract="${small}"]`);
+  const errors = await openBoard(page, LONG);
+  await pickSide(page);
   await page.click("#boardGo");
   await expect(page.locator("#goalLabel")).toHaveText("Contracts");
   await expect(page.locator("#levelName")).toContainText("Shift 1 of 3");
@@ -250,9 +257,9 @@ test("a quarter: schedule the crew, a faked model gives instructions, robots shi
   }
   const paid = await page.evaluate(() => ct.quarter.done[0] >= ct.game.order[0].count);
   await page.click('[data-go="board"]');
-  await expect(page.locator("#boardTitle")).toHaveText("Quarter 2");
+  await expect(page.locator("#boardTitle")).toHaveText("Quarter 5");
   const after = await page.evaluate(() => ct.biz);
-  expect(after.quarters).toBe(1);
+  expect(after.quarters).toBe(4);
   expect(after.wins).toBe(paid ? 1 : 0);
   expect(after.money).toBeLessThan(budget + 1000);
   expect(errors).toEqual([]);
@@ -284,15 +291,14 @@ test("the end-of-quarter card: a missed contract pays nothing, the shipped one p
 });
 
 test("a shift card says plainly what has shipped and how many shifts are left; the quarter card adds up all shifts' pay", async ({ page }) => {
-  await openBoard(page);
-  const [small] = await contracts(page).evaluateAll((els) => els.map((e) => e.dataset.contract));
-  await page.click(`[data-contract="${small}"]`);
+  await openBoard(page, LONG);
+  await pickSide(page);
   await page.click("#boardGo");
   await page.evaluate(() => { ct.hire("blip"); ct.hire("pip"); });
-  await endShift(page, [6]); // 6 of 24 in the first shift
+  await endShift(page, [6]); // 6 of 75 in the first shift
   await expect(page.locator("#endNote")).toContainText("2 shifts left. Your crew");
-  await expect(page.locator("#endNote")).not.toContainText("6 of 24"); // the contract row says it
-  await expect(page.locator(".ct-end-contract")).toContainText("6 of 24 shipped");
+  await expect(page.locator("#endNote")).not.toContainText("6 of 75"); // the contract row says it
+  await expect(page.locator(".ct-end-contract")).toContainText("6 of 75 shipped");
   await expect(page.locator("#endScreen .ct-mascot")).toBeHidden();
   await expect(page.locator("#endNote")).not.toContainText("pace");
   await expect(page.locator("#endStats")).toContainText("Shipped this shift");
@@ -336,8 +342,8 @@ test("on the floor you wear the newspaper photo's hard hat over a robot's face",
 });
 
 test("robots put on the shift don't start on top of you or each other, next shift too", async ({ page }) => {
-  await openBoard(page);
-  await page.locator("[data-contract]").first().click();
+  await openBoard(page, LONG);
+  await pickSide(page);
   await page.click("#boardGo");
   await page.evaluate(() => { ct.hire("blip"); ct.hire("pip"); ct.hire("dot"); });
   const gaps = () => page.evaluate(() => {
@@ -376,12 +382,12 @@ test("Start waits until everyone scheduled is ready, and says who isn't", async 
   await page.evaluate(() => ct.thinking("pip", -1));
   await expect(go).toBeEnabled();
   await go.click();
-  await expect(page.locator("#levelName")).toContainText("Shift 1 of 3");
+  await expect(page.locator("#levelName")).toContainText("Shift 1 of 1");
 });
 
 test("a quarter that ships everything early says so, and the header budget matches the card", async ({ page }) => {
-  await openBoard(page);
-  await page.locator("[data-contract]").first().click();
+  await openBoard(page, LONG);
+  await pickSide(page);
   await page.click("#boardGo");
   await endShift(page); // everything ships in shift 1
   await expect(page.locator("#endTitle")).toHaveText("Quarter over early");
@@ -494,6 +500,12 @@ test("crew cost: the whole crew's shift on the board, this shift's cost by Start
   await page.click("#boardGo");
   await expect(page.locator("#shiftCost")).toBeHidden(); // nobody on the shift yet
   await page.evaluate(() => ct.hire("blip"));
+  await expect(page.locator("#shiftCost")).toHaveText("This shift $5 · funds after $95 · the last shift"); // board 1 is one shift
+  // On a three-shift board, the rest of the quarter.
+  await openBoard(page, LONG);
+  await pickSide(page);
+  await page.click("#boardGo");
+  await page.evaluate(() => ct.hire("blip"));
   await expect(page.locator("#shiftCost")).toHaveText("This shift $5 · funds after $95 · covers the rest of the quarter");
   await page.evaluate(() => { ct.quarter.money = 20; ct.hire("pip"); });
   await expect(page.locator("#shiftCost")).toHaveText("This shift $15 · funds after $5 · short for shift 2");
@@ -555,12 +567,12 @@ test("the quarter card is a recap: started with, paid, lender, crew, budget now,
   await page.locator("[data-contract]").first().click();
   await page.click("#boardGo");
   await page.evaluate(() => { ct.hire("blip"); ct.hire("pip"); });
-  await endShift(page); // everything ships in shift 1: crew $15, contract $90, lender $9
+  await endShift(page); // everything ships in shift 1: crew $15, contract $50, lender $5
   await expect(page.locator("#endScreen .ct-mascot")).toBeHidden();
   expect(await recap(page)).toEqual({
-    lines: [["Started with", "$200"], ["Contracts paid", "+$90"], ["Lender's cut", "−$9"], ["Crew pay, all shifts", "−$15"], ["Funds now", "$266"],
-      ["Still owed to the lender", "$101"]], // $110 with the fee, less the $9 cut
-    net: "This quarter +$66",
+    lines: [["Started with", "$200"], ["Contracts paid", "+$50"], ["Lender's cut", "−$5"], ["Crew pay, all shifts", "−$15"], ["Funds now", "$230"],
+      ["Still owed to the lender", "$105"]], // $110 with the fee, less the $5 cut
+    net: "This quarter +$30",
   });
   await expect(page.locator(".ct-recap-face")).toHaveCount(1);
   await expect(page.locator('[data-go="restart"]')).toHaveCount(0);
@@ -568,12 +580,12 @@ test("the quarter card is a recap: started with, paid, lender, crew, budget now,
   // It fits the window.
   expect(await page.evaluate(() => { const c = document.querySelector("#endScreen .ct-card-big").getBoundingClientRect(); return c.top >= 0 && c.bottom <= innerHeight; })).toBe(true);
   await page.click('[data-go="board"]');
-  await expect(page.locator("#boardLast")).toHaveText("Last quarter: 1 of 1 contract shipped, +$66");
+  await expect(page.locator("#boardLast")).toHaveText("Last quarter: 1 of 1 contract shipped, +$30");
 });
 
 test("a losing quarter: no $0 lines, no lender line without a loan, the result in red", async ({ page }) => {
-  await openBoard(page);
-  await page.locator("[data-contract]").first().click();
+  await openBoard(page, LONG);
+  await pickSide(page);
   await page.click("#boardGo");
   await page.evaluate(() => { ct.hire("blip"); ct.hire("pip"); });
   for (let shift = 1; shift <= 3; shift++) {
@@ -703,7 +715,7 @@ test("Pam's review of the front page: a long name fits the paper, curly quotes, 
 });
 
 test("reputation on the board: pips under Funds, struck full numbers with the hover lines, the gain on each card (decisions 78, 79)", async ({ page }) => {
-  await openBoard(page);
+  await openBoard(page, 1); // board 2: Small and Large
   await expect(page.locator("#bizRep .ct-rep-text")).toHaveText("3 of 3 · offers at 100%");
   // Green at full reputation (Mike), gold once it drops.
   await expect(page.locator("#bizRep")).toHaveClass(/is-full/);
@@ -718,10 +730,10 @@ test("reputation on the board: pips under Funds, struck full numbers with the ho
   const large = page.locator("[data-contract]").nth(1);
   const tips = await large.locator(".ct-struck").evaluateAll((els) => els.map((e) => [e.textContent, e.dataset.tooltip]));
   expect(tips).toEqual([
-    ["33", "Clients ask for 80% of the boxes while Clank & Sons' reputation is questionable. Restore reputation for the full 33."],
-    ["$150", "Clients pay 80% while Clank & Sons' reputation is questionable. Restore reputation for the full $150."],
+    ["8", "Clients ask for 80% of the boxes while Clank & Sons' reputation is questionable. Restore reputation for the full 8."],
+    ["$100", "Clients pay 80% while Clank & Sons' reputation is questionable. Restore reputation for the full $100."],
   ]);
-  await expect(large.locator(".ct-size-count")).toContainText("26 boxes");
+  await expect(large.locator(".ct-size-count")).toContainText("6 boxes");
   await expect(page.locator("#bizRep")).not.toHaveClass(/is-danger/);
   // At one pip: red, and a warning by name.
   await page.evaluate(() => { ct.biz.rep = 4; ct.openBoard(); });
@@ -789,11 +801,11 @@ test("struck box counts are as big as the counts beside them (Pam)", async ({ pa
 test("money is green, costs and losses red, everywhere (Mike, decision 82)", async ({ page }) => {
   const GREEN = "rgb(95, 208, 138)", RED = "rgb(255, 138, 128)";
   const color = (sel) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).color);
-  await openBoard(page);
+  await openBoard(page, LONG);
   expect(await color("#bizMoney")).toBe(GREEN); // Funds on the board
   expect(await color("#bizCrewCost .ct-loss")).toBe(RED); // what the crew costs
   expect(await color("[data-contract] .ct-offer-pay")).toBe(GREEN); // contract pay
-  await page.locator("[data-contract]").first().click();
+  await pickSide(page);
   await page.click("#boardGo");
   expect(await color("#labor")).toBe(GREEN); // Funds on the floor
   await page.evaluate(() => ct.hire("blip"));
