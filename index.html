@@ -228,7 +228,7 @@
     }
     @keyframes cargo { 0%, 45% { opacity: 1; } 46%, 100% { opacity: 0; } }
     .ct-bubble.is-problem { background: var(--accent); }
-    .ct-oops { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: calc(var(--u) * 2.4); width: max-content; max-width: calc(var(--u) * 22); text-align: center; font-size: clamp(9px, calc(var(--u) * 1.35), 12px); line-height: 1.2; color: #ffb4ae; text-shadow: 0 1px 2px #000; pointer-events: none; }
+    .ct-oops { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: calc(var(--u) * 2.4); width: max-content; max-width: calc(var(--u) * 22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; font-size: clamp(9px, calc(var(--u) * 1.35), 12px); line-height: 1.2; color: #ffb4ae; text-shadow: 0 1px 2px #000; pointer-events: none; }
     .ct-float { position: absolute; transform: translate(-50%, -50%); font: 400 1.1rem var(--font-display); color: var(--success); text-shadow: 0 2px 0 #0008; pointer-events: none; animation: floatUp 1.6s ease-out forwards; z-index: 6; }
     .ct-float.is-scrap { color: var(--muted); }
     @keyframes floatUp { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -40px; } }
@@ -681,6 +681,7 @@
     .ct-wait { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
       background: #0d0f12e6; border: 1px solid #f2c23088; color: var(--accent-hi); font-weight: 700; font-size: clamp(9px, calc(var(--u) * 1.3), 12px);
       padding: 1px 7px 1px 5px; border-radius: 999px; pointer-events: none; z-index: 3; }
+    .ct-bot:has(.ct-wait) .ct-oops { display: none; } /* one tag at a time: waiting says it all */
     .ct-wait svg { width: 1.1em; height: 1.1em; display: block; animation: hourglass 2s ease-in-out infinite; }
     .ct-wait .ct-dot { width: 1em; height: 1em; }
     .ct-st-hint .ct-dot { width: .85em; height: .85em; vertical-align: -.08em; box-shadow: none; }
@@ -764,10 +765,14 @@
     /* the open conversation */
     .ct-chat { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
     .ct-chat[hidden] { display: none; }
-    .ct-chat-head { display: flex; align-items: center; gap: 10px; }
+    .ct-chat-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    /* The name never wraps and the button always fits: the wage gives way first (Pam, 2026-12-04). */
+    .ct-chat-head .ct-face, .ct-chat-head .ct-pips, .ct-chat-head .ct-off-btn { flex: none; }
+    .ct-chat-head .ct-off-btn { white-space: nowrap; }
     .ct-chat-head .ct-face { width: 30px; height: 28px; }
-    .ct-chat-who { display: flex; align-items: baseline; gap: 8px; }
-    .ct-chat-who b { font-size: 1.05rem; }
+    .ct-chat-who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+    .ct-chat-who b { font-size: 1.05rem; white-space: nowrap; flex: none; }
+    .ct-chat-who .ct-wage { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .ct-chat-head .ct-pips { margin-left: auto; padding: 0; align-self: center; }
     .ct-chat .ct-blurb { margin: 0; }
     .ct-chat .ct-skills { margin-top: 0; }
@@ -781,6 +786,7 @@
     }
     .ct-chip.is-off { color: var(--muted); border: 1px solid var(--border); padding: 2px 9px; }
     .ct-chip.is-need { color: var(--muted); border: 1px dashed var(--border); padding: 2px 9px; }
+    .ct-convo.is-open .ct-chip.is-need { color: #c9ced4; border-color: #5d6874; } /* readable on the selected row */
     .ct-chip.is-busy { color: var(--on-accent); background: var(--accent); }
     .ct-chip.is-desk { color: var(--on-accent); background: var(--accent); }
     .ct-chip.is-ok { color: #0d2416; background: var(--success); }

@@ -851,7 +851,7 @@ function buildChat() {
         ${back}${faceHTML(h)}
         <div class="ct-chat-who"><b>${h.name}</b><span class="ct-wage">$${h.wage}/shift</span></div>
         <span class="ct-pips"></span>
-        ${started ? "" : `<button class="ct-btn ct-small-btn" type="button" data-fire>${words().fire}</button>`}
+        ${started ? "" : `<button class="ct-btn ct-small-btn ct-off-btn" type="button" data-fire>${words().fire}</button>`}
       </div>
       <p class="ct-blurb">${h.blurb}</p>
       ${skillBadges(h)}
@@ -1498,8 +1498,8 @@ function renderCoach() {
     : level.start;
   // Before the shift, who still needs instructions is said by their crew chip and by Start's status
   // bar, not again here (decision 71).
-  if (phase === "plan") text = cantDo?.misfit ? `${cantDo.hire.name}'s instructions don't fit this quarter's contracts; their chat says why. Give them new ones, or let ${cantDo.hire.name} go.`
-    : cantDo ? `${cantDo.hire.name} can't do their instructions; their chat says why. Change them, or let ${cantDo.hire.name} go.`
+  if (phase === "plan") text = cantDo?.misfit ? `${cantDo.hire.name}'s instructions don't fit this quarter's contracts; their chat says why. Give them new ones, or ${WORDS.takeOff(cantDo.hire.name)}.`
+    : cantDo ? `${cantDo.hire.name} can't do their instructions; their chat says why. Change them, or ${WORDS.takeOff(cantDo.hire.name)}.`
     : start + (level.pool.length ? "" : " Press <b>Start</b> when you're ready.");
   else if (worn) text = level.worn;
   else if (deskVisitor) text = `${deskVisitor.hire.name} came to your desk. Answer in their chat.`;

@@ -7,6 +7,7 @@ export const WORDS = {
   // putting robots on a shift (never "hire" / "let go": they're paid by the shift, decision #58)
   schedule: "Schedule",
   offShift: "Take off shift",
+  takeOff: (name) => `take ${name} off shift`, // in a sentence: "Change them, or take Dot off shift."
   takeSomeoneOff: "Take someone off the shift",
   // your business between quarters
   recruit: "Recruit",
@@ -51,7 +52,7 @@ export const aloneLine = (name, wage, funds) =>
   `You can't pay anyone this shift: ${name} costs $${wage} and you have $${Math.max(0, Math.floor(funds))}. Start works it yourself.`;
 
 /** Words that must never reach the player (checked in e2e/wording.spec.mjs). */
-export const BANNED_WORDS = /\b(hire[sd]?|hiring|let (?:someone |people |them )?go|fire[sd]?|firing|budgets?|boss(?:es)?)\b/i;
+export const BANNED_WORDS = /\b(hire[sd]?|hiring|let (?:[\w-]+ )?go|fire[sd]?|firing|budgets?|boss(?:es)?)\b/i;
 
 /** Fill every [data-word] element under `root` from WORDS. */
 export function applyWords(root = document) {

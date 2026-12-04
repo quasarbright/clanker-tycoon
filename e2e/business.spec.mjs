@@ -854,7 +854,7 @@ test("a crew carried into a quarter its instructions don't fit needs new ones: r
   await expect(chip).toHaveClass(/is-bad/);
   await expect(page.locator("#goBtn")).toBeDisabled();
   await expect(page.locator("#goBtn")).toHaveAttribute("data-tooltip", /Pip needs new instructions/);
-  await expect(page.locator("#coach")).toContainText("Pip's instructions don't fit this quarter's contracts");
+  await expect(page.locator("#coach")).toContainText("Pip's instructions don't fit this quarter's contracts; their chat says why. Give them new ones, or take Pip off shift.");
   await expect.poll(() => page.evaluate(() => ct.game.workers[0].log.filter((l) => l.kind === "problem").map((l) => l.text))).toEqual(["My instructions say red, but this quarter's contracts want green."]);
   // What you say next becomes their new instructions.
   await page.evaluate(() => ct.useFakeLlm(async () => ({ reply: "On it.", instructions: "pack green", problem: "",
@@ -876,8 +876,44 @@ test("mid-shift, chips say what a worker waits for, and Line stopped when the fl
   const chip = page.locator('#crew [data-open="blip"] .ct-chip');
   await expect.poll(async () => { await page.evaluate(() => ct.step(0.5)); return chip.textContent(); }).toBe("Waiting for room");
   await expect(chip).toHaveClass(/is-need/);
+  // One tag at a time under the robot: while it waits, a "can't" line doesn't show (Pam).
+  expect(await page.evaluate(() => { const bot = document.querySelector(".ct-wait").closest(".ct-bot"); const o = document.createElement("div"); o.className = "ct-oops"; o.textContent = "can't: my hands are full (holding a red widget)"; bot.append(o); const d = getComputedStyle(o).display; o.remove(); return d; })).toBe("none");
+  // Readable on the selected row: at least 4.5:1 against it.
+  await page.click('#crew [data-open="blip"]');
+  await page.waitForTimeout(100);
+  const contrast = await page.evaluate(() => {
+    const el = document.querySelector('#crew [data-open="blip"] .ct-chip');
+    const rgb = (c) => c.match(/\d+/g).slice(0, 3).map(Number);
+    const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const fg = getComputedStyle(el).color, bg = getComputedStyle(el.closest(".ct-convo")).backgroundColor;
+    const a = lum(rgb(fg)), b = lum(rgb(bg));
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
   await page.evaluate(() => { while (!ct.game.stalled) ct.step(0.25); });
   await expect(chip).toHaveText("Line stopped");
   await expect(chip).toHaveClass(/is-bad/);
   await expect(page.locator("#crew .ct-chip", { hasText: "Working" })).toHaveCount(0);
+});
+
+test("the chat header fits: the name never wraps and Take off shift stays inside the panel, at 1440 and 1280 (Pam)", async ({ page }) => {
+  for (const width of [1440, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await openBoard(page, LONG, ["gary", "doris", "blip"]);
+    await page.evaluate(() => { ct.biz.trained.gary = ["nimble", "steady"]; ct.openBoard(); });
+    await pickSide(page);
+    await page.click("#boardGo");
+    for (const id of ["gary", "doris", "blip"]) {
+      await page.evaluate((id) => ct.hire(id), id);
+      await page.click(`#crew [data-open="${id}"]`);
+      const m = await page.evaluate(() => {
+        const head = document.querySelector(".ct-chat-head"), panel = head.closest(".ct-chat"), btn = head.querySelector("[data-fire]"), name = head.querySelector(".ct-chat-who b");
+        const lh = parseFloat(getComputedStyle(name).lineHeight) || 20;
+        // The test fonts are narrower than the real ones, so check the rules too, not only the boxes.
+        return { inside: btn.getBoundingClientRect().right <= panel.getBoundingClientRect().right - 4, oneLine: name.getBoundingClientRect().height < lh * 1.5,
+          nameNowrap: getComputedStyle(name).whiteSpace, buttonShrinks: getComputedStyle(btn).flexShrink };
+      });
+      expect(m, `${id} at ${width}`).toEqual({ inside: true, oneLine: true, nameNowrap: "nowrap", buttonShrinks: "0" });
+    }
+  }
 });
