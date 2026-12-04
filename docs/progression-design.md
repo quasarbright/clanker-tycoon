@@ -39,11 +39,13 @@ dollar-eyed robot from the favicon is a **lender**: borrow from him at the board
 is the quarter's budget; wages come out of it as the shifts run.
 
 **The board opens a section at a time** (decision 94). Each section opens the quarter its first
-contract needs it: Quarter 1 contracts, reputation and the floor editor (the Supply/Pack swap is
-what makes the first Large); Quarter 2 Recruit (board 2's Large needs a second hauler); Quarter 3
+contract needs it: Quarter 1 contracts, reputation and the floor editor; Quarter 2 Recruit; Quarter 3
 Machines (the first painted contract needs a paint machine); Quarter 4 Training; Quarter 5 on, the
 assembler and crate contracts. Locked sections are closed shutters with a date ("Hiring hall opens
-Quarter 2"). Boards 1 and 2 have no side contract, since you can't paint yet. The lender peeks
+Quarter 2"). Boards 1 and 2 have no side contract, since you can't paint yet. Quarters start short and loose
+and ramp up (decision 103): quarter 1 is one shift and 3 boxes by hand, quarter 2 one shift you can
+make alone but a robot makes quicker, quarter 3 two shifts, and from quarter 4 three shifts that
+you barely make. The lender peeks
 out beside anything in the shop that's out of reach (counting the funds left after crew pay for the
 contracts you've picked), and always has a Borrow spot by Funds, so you can borrow even when you
 can afford everything (decision 100).

@@ -23,7 +23,7 @@ What's being built.
   limited number of pauses (one more thing to keep in mind), slower shifts (boring).
 
 - **A first contract loop.** Level 7, "Your business", on level 6's floor. Each quarter you pick
-  several contracts from a board, one per color, all due at the end of the quarter's 3 shifts.
+  several contracts from a board, one per color, all due at the end of the quarter's shifts (1 early on, 3 later; decision 103).
   Money carries over, a shop sells machines, and you can borrow from the lender, who takes 10% of
   every finished contract until you've paid him back (decisions 53, 54, 58, 61). A forecast before
   each quarter shows what it does to your money. Prototype, to see if choosing contracts and buying

@@ -140,6 +140,10 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
   and a budget"). Shifts stay as they are inside it. Money is a planning problem, never a surprise:
   Start waits until the budget covers the whole shift's pay, so you can't go broke mid-shift. The
   quarter ends when the quota's met; what's left of the budget is saved, no surplus production.
+- **Start loose and short, ramp to tight** (Mike, 2026-12-04: "start out with short rounds and way
+  more time than you need ... ramp up to the point where you'll barely be able to meet your quotas";
+  decision 103). The solo opener is 3 boxes in one shift. Hiring is optional at first and wanted for
+  speed, and quarters grow from 1 shift to 3.
 - Roadmap order (Mike, 2026-11-17): make your words matter, the quarter sandbox, then progression
   (core) before disruptions (a later "pinch of chaos"). Personalities are late polish, not a
   mechanic.

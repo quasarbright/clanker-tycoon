@@ -53,7 +53,7 @@ they were measured.
   where they state the old rule, then rebuild and republish both artifacts with their exact titles,
   "Clanker Tycoon Progression" and "Clanker Tycoon Ideas".
 - Balance method and current numbers: `docs/personas/handoff/mark.md`. Since then: board 1 is solo,
-  24/$90 and 33/$150 (decision 96); a perfect solo player ships 15 red a shift (16 swapped).
+  now 3 red in one shift (decision 103, replacing 96); a perfect solo player ships 15 red a shift (16 swapped).
 
 ## Mark's current take
 
@@ -219,6 +219,8 @@ don't model loans, so this comes from the rules, not from a run.
 
 ## Log
 
+- 2026-12-04: solo quarter 1 too slow. I offered one shift of 7/10 boxes, and Mike cut it to 3
+  boxes with a ramp from loose to tight (decision 103). A miss: openers go well under his pace.
 - 2026-12-04: the Funds spot's look: Mike picked Pam's B (lender leaning on the Funds card,
   face plus Borrow bubble) with the owing line moved beneath him (decision 101).
 - 2026-12-04: lender: Mike picked B (peek beside unaffordable buttons) over my A (a card) and asked

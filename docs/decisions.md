@@ -1591,3 +1591,32 @@ review canvas ("good"), and his comments on them.
 - Levels 5 and 6 stay in the code, reachable only by `?level=n` and `ct.goLevel(n)` for tests;
   nothing in the game leads to them.
 **Replaces:** the level select.
+
+### 103. Start with short, loose quarters and ramp to tight ones (2026-12-04)
+
+**Problem:** Mike, after his first real run: "the solo levels feel SOOOO slow and boring". Play log
+20261204T042047-9k57: he took Small (24 red, $90), shipped 10 boxes in the first 2-minute shift
+(about 11 s a box by hand) and quit. Quarter 1 was 3 shifts of the same walk with nothing to decide.
+**Options (Mark):** A, Mark's pick: quarter 1 is one shift, Small 7 / Large 10 red. B: two solo
+shifts. C: keep 3 shifts but you carry 3 widgets at once.
+**Picked:** A, reshaped by Mike (2026-12-04): "manual should literally just be 3 boxes, and give
+you enough money to hire someone for next round. we should start out with short rounds and way more
+time than you need, and you theoretically don't have to hire but you'll want to for speed, and ramp
+up to the point where you'll barely be able to meet your quotas in a whole quarter."
+**The ramp (Mark's numbers):** quarters get a shift count of their own, and a quarter still ends the
+moment its quota ships, so a faster crew means less waiting (that's the speed hiring buys).
+
+| Board | Opens | Shifts | Contracts | Pressure |
+|---|---|---|---|---|
+| 1 | contracts, floor editor | 1 | one contract: 3 red, $50 (no Large) | about 35 s of 120 by hand |
+| 2 | Recruit | 1 | Small 5 red $60, Large 8 red $100 | both doable alone (55 s, 90 s); a robot makes it quick |
+| 3 | Machines | 2 | Small 6 green $180, Large 9 green $270, side 30 red $130 | loose for you, a painter and a hauler |
+| 4 | Training | 3 | old board 3: green 12/$330, 18/$510, side red 75/$310 | the old tuning |
+| 5 | assembler | 3 | old board 4: blue 15/$420, 22/$620, side red 78/$360 | barely makes it |
+
+After board 5 the last board repeats at +15% pay a quarter, as now. Start funds stay $100. Quarter 1's
+$50 pays for a cheap robot ($10 to $20) and their quarter-2 shift ($5 to $15) by itself.
+Money check: $150 into quarter 2, about $180 to $220 into quarter 3. That covers the $80 paint
+machine, a painter and two shifts of a crew of three.
+**Replaces:** decision 96's board 1 (24/$90, 33/$150), and the old board 2 (red 54/$230, 99/$450),
+which drops out. Decision 99 (one solo quarter) and decision 94's unlock schedule stay.
