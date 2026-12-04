@@ -832,3 +832,52 @@ test("the next quarter's chat divider says New quarter, not Shift 1, again", asy
   expect(dividers.join("|")).not.toContain("again");
   expect(dividers.at(-1)).toBe("New quarter");
 });
+
+test("a crew carried into a quarter its instructions don't fit needs new ones: red chip, Start waits, they say why (Pam)", async ({ page }) => {
+  await openBoard(page, 1, ["pip"]); // board 2: red
+  await page.evaluate(() => ct.useFakeLlm(async ({ prompt }) => /A new quarter has started/.test(prompt)
+    ? { problem: "My instructions say red, but this quarter's contracts want green." }
+    : { reply: "On it.", instructions: "pack red and ship", problem: "",
+      program: `while (needsAny() > 0) { move("PACK"); if (count("PACK", "red") >= 3) pack("red"); if (boxes("PACK") > 0) { pickUpBox(); move("DOCK"); putDown(); } else wait(1); }` }));
+  await page.locator("[data-contract]").first().click();
+  await page.click("#boardGo");
+  await page.evaluate(() => { ct.hire("pip"); return ct.give("pip", "Pack red boxes and ship them."); });
+  await endShift(page);
+  await page.click('[data-go="board"]');
+  // Board 3: only the green contract.
+  await page.evaluate(() => { ct.biz.money = 500; ct.renderBoard(); });
+  await page.click('[data-buy="paint"]');
+  await page.click('[data-contract$="-s"]');
+  await page.click("#boardGo");
+  const chip = page.locator('#crew [data-open="pip"] .ct-chip');
+  await expect(chip).toHaveText("Needs new instructions");
+  await expect(chip).toHaveClass(/is-bad/);
+  await expect(page.locator("#goBtn")).toBeDisabled();
+  await expect(page.locator("#goBtn")).toHaveAttribute("data-tooltip", /Pip needs new instructions/);
+  await expect(page.locator("#coach")).toContainText("Pip's instructions don't fit this quarter's contracts");
+  await expect.poll(() => page.evaluate(() => ct.game.workers[0].log.filter((l) => l.kind === "problem").map((l) => l.text))).toEqual(["My instructions say red, but this quarter's contracts want green."]);
+  // What you say next becomes their new instructions.
+  await page.evaluate(() => ct.useFakeLlm(async () => ({ reply: "On it.", instructions: "pack green", problem: "",
+    program: `while (needsAny() > 0) { move("PACK"); if (count("PACK", "green") >= 3) pack("green"); if (boxes("PACK") > 0) { pickUpBox(); move("DOCK"); putDown(); } else wait(1); }` })));
+  await page.evaluate(() => ct.give("pip", "Pack green boxes and ship them."));
+  await expect(chip).toHaveText("Ready");
+});
+
+test("mid-shift, chips say what a worker waits for, and Line stopped when the floor jams, never Working (Pam)", async ({ page }) => {
+  await openBoard(page, LONG, ["blip"]);
+  await pickSide(page);
+  await page.click("#boardGo");
+  await page.evaluate(() => {
+    ct.useFakeLlm(async () => ({ reply: "On it.", instructions: "carry reds to pack", problem: "", program: `while (true) { move("SUPPLY"); pickUp("red"); move("PACK"); putDown(); }` }));
+    ct.hire("blip");
+    return ct.give("blip", "Carry red widgets from the supply to Pack.");
+  });
+  await page.evaluate(() => { ct.begin(); const P = ct.game.stations.PACK; while (P.length < 6) P.push({ id: 9000 + P.length, kind: "widget", color: "red" }); });
+  const chip = page.locator('#crew [data-open="blip"] .ct-chip');
+  await expect.poll(async () => { await page.evaluate(() => ct.step(0.5)); return chip.textContent(); }).toBe("Waiting for room");
+  await expect(chip).toHaveClass(/is-need/);
+  await page.evaluate(() => { while (!ct.game.stalled) ct.step(0.25); });
+  await expect(chip).toHaveText("Line stopped");
+  await expect(chip).toHaveClass(/is-bad/);
+  await expect(page.locator("#crew .ct-chip", { hasText: "Working" })).toHaveCount(0);
+});

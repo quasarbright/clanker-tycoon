@@ -106,3 +106,48 @@ function fullPack(L, hires, ast, color) {
   }
   return { ok: true };
 }
+
+/**
+ * A crew carried into a new quarter keeps its instructions, which may not fit the new contracts (a
+ * red-only crew in a green quarter clogged Pack in a blind playtest; Pam, 2026-12-04). Play the
+ * routine again on this quarter's floor, once with each color the contracts need on hand, and count
+ * only work that moves a contract forward: packing, hauling or painting a color some contract needs,
+ * shipping a box that counts, servicing a machine the contracts use. Resolves to { ok: true } or
+ * { ok: false, why } with what the contracts want, for the worker to say in their own words.
+ */
+export function fitsContracts(L, hire, crew, ast, instructions) {
+  const hires = [hire, ...crew.filter((h) => h.id !== hire.id)];
+  const lines = L.order.filter((l) => l.count > 0);
+  const colors = [...new Set(lines.flatMap((l) => (l.color === "crate" ? CRATE : l.color === "any" ? (L.colors ?? ["red"]) : [l.color])))];
+  const machines = lines.some((l) => l.color !== "red" && l.color !== "any");
+  const boxes = !(hire.skills.includes("packing") && ASKS_TO_PACK.test(instructions ?? ""));
+  const needed = (c) => colors.includes(c);
+  const itemNeeded = (it) => (it.kind === "widget" ? needed(it.color) : it.kind === "box" ? needed(it.colors[0]) : it.kind === "crate");
+  const wears = machines && L.stations.some((k) => ["PAINT", "ASSEMBLE"].includes(kindOf(k)));
+  for (const color of colors) for (const worn of wears ? [false, true] : [false]) {
+    const g = newGame({ ...L, shift: null }, hires, 1);
+    if (worn) for (const k of Object.keys(g.wear)) g.wear[k] = 100;
+    const w = g.workers[0];
+    setProgram(g, w, ast);
+    let next = 0, held = null;
+    while (g.t < SECONDS && !g.over) {
+      if (g.t >= next) { stageHand(g, color, boxes); next += 0.5; }
+      held = w.holding ? { ...w.holding } : null;
+      step(g, DT);
+      for (const e of g.events.splice(0)) {
+        if (e.worker !== w.id) continue;
+        const useful = e.type === "ship" ? e.matched
+          : e.type === "serviced" ? machines
+          : e.type === "putDown" ? !!held && (held.kind === "widget" ? itemNeeded(held) || (held.color === "red" && machines && kindOf(e.station) === "PAINT")
+            : !["PACK", "DOCK"].includes(e.station) && itemNeeded(held)) // a box shipped counts as a ship
+          : e.type === "work" && e.kind === "pack" ? needed(w.act?.box?.colors?.[0])
+          : e.type === "work" && e.kind === "paint" ? needed(w.act?.a?.color)
+          : e.type === "work" && e.kind === "assemble";
+        if (useful) return { ok: true };
+      }
+      if (!w.gen && !w.act) break;
+    }
+  }
+  const want = lines.map((l) => (l.color === "crate" ? `${l.count} crates` : `${l.count} ${l.color} boxes`)).join(" and ");
+  return { ok: false, why: `This quarter's contracts want ${want}. Played on this quarter's floor, your routine never packed, carried, painted or shipped anything those contracts need.` };
+}

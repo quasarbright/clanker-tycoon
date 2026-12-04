@@ -398,6 +398,24 @@ Tell the boss out loud, in your own voice, in one or two short sentences, what a
     : "I'm not sure how to do that. Could you break it into steps for me?";
   return problem;
 }
+/**
+ * A new quarter, and the worker's instructions from the last one don't fit its contracts (dryrun.js
+ * fitsContracts). They say so in their own words, e.g. "My instructions say red, but this quarter's
+ * contracts want green." Resolves to what they say.
+ */
+export async function misfit(s, w, why) {
+  const h = w.hire, L = s.level, text = w.scope || w.orders || "";
+  let said = "";
+  try {
+    const out = await llm({ system: systemPrompt(h, L), schema: EXPLAIN_SCHEMA, prompt: `${context(s, w)}
+
+A new quarter has started. Your instructions from last quarter were: "${text}"
+${why}
+Tell the boss out loud, in your own voice, in one or two short sentences, that your instructions don't fit this quarter's contracts: what they ask for and what the contracts want now, and that you need new instructions. Use plain words: don't mention programs, code, practice runs, or actions like pack(). Reply as JSON: {"problem": what you say}.` });
+    said = clean(out?.problem);
+  } catch { /* fall back below */ }
+  return said || `My instructions are from last quarter, and they don't fit this quarter's contracts. What should I do now?`;
+}
 function done(w, text, reply, r) {
   remember(w, `Boss: ${text}`);
   remember(w, `You: ${reply}`);

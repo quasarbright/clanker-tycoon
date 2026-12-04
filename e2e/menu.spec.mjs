@@ -133,3 +133,18 @@ test("Levels is gone: every way out says Main Menu, and the lender's slip has no
   for (const id of ["#menuBtn", "#boardMenuBtn", "#gameoverMenu"]) await expect(page.locator(id)).toHaveText("Main Menu");
   expect(await page.evaluate(() => getComputedStyle(document.querySelector("#lenderSlip"), "::before").content)).toBe("none");
 });
+
+test("a new run never brings the last run's robots onto its floor", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => { localStorage.setItem("clanker-tycoon:tutorial-seen", "1"); ct.license("Clank & Sons", "Mike"); ct.goLevel(7); ct.biz.quarters = 1; ct.biz.crew = ["dot"]; ct.openBoard(); });
+  await page.locator("[data-contract]").first().click();
+  await page.click("#boardGo");
+  await page.evaluate(() => ct.hire("dot"));
+  await page.evaluate(() => { ct.showMenu(); ct.newRun(); });
+  await page.fill("#licenseName", "Rivet Brothers");
+  await page.fill("#licenseOwner", "Mike");
+  await page.click("#licenseGo");
+  await page.locator("[data-contract]").first().click();
+  await page.click("#boardGo");
+  expect(await page.evaluate(() => ct.game.workers.length)).toBe(0);
+});

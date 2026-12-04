@@ -6,7 +6,8 @@ import {
   newGame, step, resume, setProgram, setNow, goToDesk, atDesk, addWorker, removeWorker, playerGo, playerWalkTo,
   playerSteer, playerDo, orderLineText, actProgress, boxProgress, hasAttr, STATIONS, DESK, RULES, COLORS, supplyColors, capOf, kindOf, CRATE,
 } from "./sim.js";
-import { CANDIDATES, SKILLS, ATTRIBUTES, compile, respond, ownerName } from "./brains.js";
+import { CANDIDATES, SKILLS, ATTRIBUTES, compile, respond, misfit, ownerName } from "./brains.js";
+import { fitsContracts } from "./dryrun.js";
 import { LEVELS } from "./levels.js";
 import { backendLabel, useFakeLlm, BACKEND } from "./llm.js";
 import { getKey, setKey, signIn, finishSignIn } from "./openrouter-auth.js";
@@ -232,7 +233,7 @@ let endState = null; // what Continue resumes from while a shift's end card is u
 let restoredCrew = null; // the crew from a save, for the next shift laid out
 
 /** The crew's instructions and conversations, as a save keeps them. */
-const crewState = () => game?.level?.contracts ? game.workers.map((w) => ({ id: w.id, hire: w.hire, orders: w.orders, scope: w.scope, compileError: w.compileError,
+const crewState = () => game?.level?.contracts ? game.workers.map((w) => ({ id: w.id, hire: w.hire, orders: w.orders, scope: w.scope, compileError: w.compileError, misfit: w.misfit,
   memory: w.memory, ast: w.ast, log: (w.log ?? []).slice(-60), seen: Math.min(w.seen ?? 0, 60) })) : restoredCrew;
 /** The quarter in progress, as Continue should find it: the start of the shift to play next. */
 function playState() {
@@ -944,9 +945,14 @@ function cardState(w) {
   if (w.compiling) return ["Reading", "is-busy"];
   if (ui.thinking[w.id]) return ["Thinking", "is-busy"];
   if (atDesk(w)) return ["At your desk", "is-desk"];
+  if (w.misfit) return ["Needs new instructions", "is-bad"];
   if (w.compileError) return ["Can't do this", "is-bad"];
   if (!w.ast) return ["Needs instructions", started ? "is-need" : "is-bad"];
   if (!started) return ["Ready", "is-ok"];
+  // A jammed line says so, and a worker holding on says what for, instead of "Working" (Pam, from
+  // Darby's playtest, 2026-12-04). The words match the floor's waiting tag.
+  if (game.stalled) return ["Line stopped", "is-bad"];
+  if (actProgress(game, w)?.waiting) return [`Waiting for ${waitingFor(w)}`, "is-need"];
   if (w.now) return ["Doing a one-off", "is-ok"];
   if (w.gen && !w.programEnded) return ["Working", "is-ok"];
   return ["Out of things to do", "is-need"];
@@ -1050,6 +1056,31 @@ function showBusy(w) {
 
 const alive = (g, w) => g === game && g.workers.includes(w);
 
+/**
+ * A new quarter: does each carried-over worker's routine still move one of its contracts forward?
+ * One that doesn't needs new instructions (red chip, Start waits) and says what doesn't fit, in
+ * their own words (Pam, from Darby's playtest, 2026-12-04).
+ */
+function checkFit() {
+  const g = game;
+  for (const w of g.workers) {
+    if (!w.ast || w.compileError) continue;
+    const fit = fitsContracts(g.level, w.hire, g.workers.map((x) => x.hire), w.ast, w.scope || w.orders);
+    if (fit.ok) continue;
+    w.misfit = true;
+    w.compileError = fit.why;
+    w.gen = null; w.ast = null;
+    w.compiling = (w.compiling || 0) + 1; // they're reading the new contracts
+    showBusy(w);
+    misfit(g, w, fit.why).then((said) => {
+      if (!alive(g, w)) return;
+      w.compiling--;
+      showBusy(w);
+      if (w.misfit) logLine(w, "them", said, "problem");
+    });
+  }
+}
+
 /** New instructions: the worker writes a program for them. Mid-shift, they switch over to it. */
 async function giveInstructions(w, text) {
   const g = game;
@@ -1059,6 +1090,7 @@ async function giveInstructions(w, text) {
   w.orders = text;
   w.draft = null;
   w.compileError = null;
+  w.misfit = false;
   w.compiling = (w.compiling || 0) + 1;
   logLine(w, "you", text);
   clearBubble(w);
@@ -1466,7 +1498,8 @@ function renderCoach() {
     : level.start;
   // Before the shift, who still needs instructions is said by their crew chip and by Start's status
   // bar, not again here (decision 71).
-  if (phase === "plan") text = cantDo ? `${cantDo.hire.name} can't do their instructions; their chat says why. Change them, or let ${cantDo.hire.name} go.`
+  if (phase === "plan") text = cantDo?.misfit ? `${cantDo.hire.name}'s instructions don't fit this quarter's contracts; their chat says why. Give them new ones, or let ${cantDo.hire.name} go.`
+    : cantDo ? `${cantDo.hire.name} can't do their instructions; their chat says why. Change them, or let ${cantDo.hire.name} go.`
     : start + (level.pool.length ? "" : " Press <b>Start</b> when you're ready.");
   else if (worn) text = level.worn;
   else if (deskVisitor) text = `${deskVisitor.hire.name} came to your desk. Answer in their chat.`;
@@ -1499,7 +1532,7 @@ function openLevel(L, { again = false, shift = "restart", keepCrew = false, rela
   // A new quarter of contracts keeps the crew from the last one, with their instructions; so does
   // the same shift on a floor you just rearranged (`relaid`). A run picked up from a save brings its
   // crew from the save.
-  const crew = restoredCrew && L.contracts ? restoredCrew : (again && game?.level === L) || (keepCrew && game?.level.contracts) || relaid ? game.workers : [];
+  const crew = restoredCrew && L.contracts ? restoredCrew : (again && game?.level === L) || (keepCrew && game?.level.contracts && game.bizId === biz?.id) || relaid ? game.workers : [];
   restoredCrew = null;
   endState = null;
   const ran = started || phase === "end";
@@ -1511,10 +1544,13 @@ function openLevel(L, { again = false, shift = "restart", keepCrew = false, rela
   if (quarter) quarter.payout = 0; // set only on the quarter card, until you leave it
   level = L;
   game = newGame(L, [], undefined, { done: quarter?.done });
+  // Whose floor this is: a new quarter keeps the crew only from the same run, never from a run you
+  // left for the menu (a new run used to start with the last run's robots on the floor).
+  game.bizId = L.contracts ? biz?.id : null;
   for (const old of crew) {
     // Skills trained between quarters come with them.
     const w = addWorker(game, L.roster?.[old.id] ?? old.hire);
-    Object.assign(w, { orders: old.orders, scope: old.scope, compileError: old.compileError, memory: old.memory, draft: null });
+    Object.assign(w, { orders: old.orders, scope: old.scope, compileError: old.compileError, misfit: old.misfit, memory: old.memory, draft: null });
     if (old.ast && !old.compileError) setProgram(game, w, old.ast);
     // The conversation carries on from shift to shift, with a divider where the new one starts.
     w.log = old.log ?? [];
@@ -1523,6 +1559,7 @@ function openLevel(L, { again = false, shift = "restart", keepCrew = false, rela
     if (keepCrew) logLine(w, "sys", "New quarter", "divider");
     else if (ran) logLine(w, "sys", quarter && shift !== "new" ? `Shift ${quarter.shift}${shift === "restart" ? ", again" : ""}` : "New shift", "divider");
   }
+  if (keepCrew && L.contracts) checkFit();
   startShift(L, { again, crew: crewSummary(), quarter: quarter ? { shift: quarter.shift, money: Math.floor(quarter.money), done: quarter.done } : undefined,
     contracts: L.contracts ? { picked: L.contracts.map(({ id, color, count, pay }) => ({ id, color, count, pay })), machines: biz?.machines.map((x) => x.key) ?? [], floor: biz?.floor.at } : undefined });
   started = false;

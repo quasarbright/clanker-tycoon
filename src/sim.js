@@ -189,6 +189,7 @@ export function step(s, dt) {
   // for a while, that's unexpected for everyone on the floor.
   if (s.workers.length && s.t - s.lastProgress >= RULES.stallAfter) {
     s.lastProgress = s.t;
+    s.stalled = true; // until the next progress: the crew's chips say "Line stopped"
     for (const w of s.workers) emit(s, { type: "unexpected", worker: w.id, reason: "stalled", detail: `nothing on the floor has moved for ${RULES.stallAfter} seconds` });
   }
 }
@@ -593,7 +594,7 @@ function pack(s, w, a, act) {
 function service(s, w, a) {
   const st = w.station;
   if (!st || !WEARS.includes(kindOf(st))) return fail(s, w, a, "I'm not at a machine that needs servicing");
-  if (s.wear[st] > 0) { s.wear[st] = 0; s.version++; s.lastProgress = s.t; w.worked = (w.worked ?? 0) + 1; emit(s, { type: "serviced", worker: w.id }); }
+  if (s.wear[st] > 0) { s.wear[st] = 0; s.version++; s.lastProgress = s.t; s.stalled = false; w.worked = (w.worked ?? 0) + 1; emit(s, { type: "serviced", worker: w.id }); }
   ok(s, w, a);
 }
 
@@ -618,7 +619,7 @@ function ship(s, w, item) {
 function ok(s, w, a) {
   w.lastOk = true;
   if (a?.action && a.action !== "moveTo") w.fails = 0;
-  if (["pickUp", "putDown", "pack", "paint", "assemble"].includes(a?.action)) s.lastProgress = s.t;
+  if (["pickUp", "putDown", "pack", "paint", "assemble"].includes(a?.action)) { s.lastProgress = s.t; s.stalled = false; }
   // Work that leaves something done (the pre-shift dry run counts these; picking up alone isn't).
   if (["putDown", "pack", "paint", "assemble"].includes(a?.action)) w.worked = (w.worked ?? 0) + 1;
 }
