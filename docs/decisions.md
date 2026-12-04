@@ -1557,3 +1557,12 @@ nothing on the floor during a shift. Look and wording are Pam's.
 **Replaces:** decision 94's "once he's shown up, he stays on the board" (no card now), and the
 code comment "the lender has no spot on the board".
 
+
+### 101. The lender leans on the Funds card (2026-12-04)
+
+**Question:** how decision 100's permanent spot beside Funds looks (Pam's mocks on the review canvas).
+**Picked:** B (Mike, 2026-12-04): the lender's face and a "Borrow" bubble lean on the Funds card,
+and clicking either opens the same loan slip as the peek. Mike's change: the "Owe the lender $N ·
+10% of every contract" line moves from under the Funds figure to beneath the lender, so what you
+owe sits with the one you owe it to.
+**Builds on:** decision 100 (where he sits); this settles how he looks there.

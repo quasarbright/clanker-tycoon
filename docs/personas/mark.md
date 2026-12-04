@@ -219,6 +219,8 @@ don't model loans, so this comes from the rules, not from a run.
 
 ## Log
 
+- 2026-12-04: the Funds spot's look: Mike picked Pam's B (lender leaning on the Funds card,
+  face plus Borrow bubble) with the owing line moved beneath him (decision 101).
 - 2026-12-04: lender: Mike picked B (peek beside unaffordable buttons) over my A (a card) and asked
   for a permanent spot; I put it beside Funds (decision 100). A miss, recorded in the store.
 - 2026-11-25: Mike picked one solo quarter, not two (decision 99).
