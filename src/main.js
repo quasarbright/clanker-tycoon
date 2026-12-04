@@ -19,6 +19,7 @@ import { LENDER, payBackOf, SHOP, QUARTER_SHIFTS, newBusiness, board, hasMachine
   RECRUITS, recruitPrice, TRAIN_PRICE, OPENS, isOpen, justOpened, TRAINABLE, TRAINABLE_ATTRS, robotOf, recruit, train, recruitOffers, machineOffers, crewCost,
   randomBusinessName, outOfBusiness, START_MONEY, cheapestWage } from "./business.js";
 import { headline } from "./headlines.js";
+import { listRuns, saveRun, loadRun, deleteRun, tutorialSeen, markTutorialSeen, newRunId, savedAgo } from "./saves.js";
 import { REP, wholePips, offerShare, pipsText, deltaText, gainOf, afterQuarter, ruined, onTheEdge } from "./reputation.js";
 import { SKILL_TIER, wageOf } from "./wages.js";
 import { SOUNDS, eventCues, footstepCues, createSoundPlayer } from "./sound.js";
@@ -147,36 +148,210 @@ function setPhase(p) {
   document.body.dataset.phase = p;
 }
 
-// ---------- level picker ----------
+// ---------- the main menu (decision 95) ----------
+// Continue (the newest saved run), New Run, Load (more than one run on file) and Tutorial. Level
+// select is gone; tests open a level with ct.level(n) or ?level=n.
 
-function renderLevels() {
-  $("#levels").innerHTML = LEVELS.map((L) => {
-    const open = L.id <= unlocked;
-    const b = best[L.id];
-    return `<button class="ct-level" data-level="${L.id}" ${open ? "" : "disabled"}>
-      <span class="ct-level-num">${L.id}</span>
-      <span><span class="ct-level-name">${open ? L.name : "???"}</span><br><span class="ct-level-blurb">${open ? L.blurb : "Finish the level before."}</span></span>
-      ${b ? `<span class="ct-level-done">${CHECK} ${b.left != null ? `${money(b.left)} left` : fmtTime(b.time)}</span>` : ""}
-    </button>`;
-  }).join("");
-  document.querySelectorAll(".ct-level").forEach((b) => b.addEventListener("click", () => {
-    const L = LEVELS.find((L) => L.id === +b.dataset.level);
-    if (L.business) openBoard(); else openLevel(L);
+const MENU_CHEVRON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
+const TRASH = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+/** What a saved run shows: its quarter, funds and reputation, as they'll be when you continue. */
+const runFacts = (run) => ({ quarter: run.biz.quarters + 1, funds: Math.floor(run.play && !run.play.over ? run.play.quarter.money : run.biz.money), rep: run.biz.rep ?? REP.max });
+const menuCard = (go, kicker, title, line, extra = "") => `<button class="ct-menu-card ${extra}" data-menu="${go}"><span><span class="ct-menu-kicker">${kicker}</span><span class="ct-menu-title">${title}</span><span class="ct-menu-line">${line}</span></span>${MENU_CHEVRON}</button>`;
+
+function renderMenu() {
+  const runs = listRuns(), last = runs[0];
+  const f = last && runFacts(last);
+  $("#menuCards").innerHTML = [
+    last && menuCard("continue", `On file · ${escapeHTML(last.name)} · ${escapeHTML(last.owner)}`, "Continue",
+      `Quarter ${f.quarter} · $${f.funds.toLocaleString("en-US")} · ${piesHTML(f.rep)} · saved ${savedAgo(last.savedAt).toLowerCase()}`, "is-continue"),
+    menuCard("new", "Form 7-B", "New Run", `Sign a fresh business license. You start with $${START_MONEY} and nobody else.`),
+    runs.length > 1 && menuCard("load", "Filing cabinet", "Load a Run", `${runs.length} businesses on file.`),
+    menuCard("tutorial", "Training manual", "Tutorial", "Walk, pack, instruct a robot, paint. Four short lessons."),
+  ].filter(Boolean).join("");
+  $$("#menuCards [data-menu]").forEach((b) => b.addEventListener("click", () => {
+    const go = b.dataset.menu;
+    logEvent(null, "menu_pick", { go });
+    if (go === "continue") resumeRun(listRuns()[0]);
+    else if (go === "new") newRun();
+    else if (go === "load") openLoad();
+    else startTutorial("menu");
   }));
 }
 
 function showMenu() {
+  saveNow(); // leaving a run keeps it on file; Continue brings it back
   logEvent(null, "menu");
   setPhase("menu");
   paused = false;
-  renderLevels();
-  $("#endScreen").classList.add("is-hidden");
-  $("#pauseScreen").classList.add("is-hidden");
-  $("#boardScreen").classList.add("is-hidden");
-  $("#licenseScreen").classList.add("is-hidden");
-  $("#gameoverScreen").classList.add("is-hidden");
+  biz = null; playOffers = null; restoredCrew = null; tutorial = null;
+  renderMenu();
+  for (const id of ["endScreen", "pauseScreen", "boardScreen", "licenseScreen", "gameoverScreen", "loadScreen"]) $(`#${id}`).classList.add("is-hidden");
+  $("#lenderSlip").hidden = true;
+  $("#lessonBar").hidden = true;
   document.body.classList.remove("is-quiet");
   $("#startScreen").classList.remove("is-hidden");
+}
+
+/** New Run: the first one plays the tutorial first (with Skip Tutorial), after that the license. */
+function newRun() {
+  if (!tutorialSeen()) return startTutorial("new");
+  logEvent(null, "new_run");
+  biz = null; playOffers = null; restoredCrew = null; tutorial = null;
+  openBoard(); // a new business starts on its license
+}
+
+// ---------- the tutorial: levels 1 to 4, a lesson each (decision 95) ----------
+const LESSONS = LEVELS.filter((L) => L.lesson);
+let tutorial = null; // { from: "new" | "menu" } while you're in it
+
+function startTutorial(from) {
+  tutorial = { from };
+  logEvent(null, "tutorial", { from });
+  $("#startScreen").classList.add("is-hidden");
+  openLevel(LESSONS[0]);
+}
+/** Finished or skipped: remembered, then on to the license (a first New Run) or back to the menu. */
+function endTutorial(how) {
+  const from = tutorial?.from;
+  logEvent(null, "tutorial_end", { how, lesson: level.id });
+  markTutorialSeen();
+  tutorial = null;
+  $("#lessonBar").hidden = true;
+  if (from === "new") newRun(); else showMenu();
+}
+$("#skipTutorial").addEventListener("click", () => endTutorial("skip"));
+function showLesson(L) {
+  const i = tutorial ? LESSONS.indexOf(L) : -1;
+  $("#lessonBar").hidden = i < 0;
+  if (i >= 0) $("#lessonOf").innerHTML = `Lesson <b>${i + 1} of ${LESSONS.length}</b> · ${escapeHTML(L.name)}`;
+}
+
+// ---------- saves (decision 95): the run saves itself; Continue and Load bring it back ----------
+let playOffers = null; // the contracts of the quarter in progress, null between quarters
+let endState = null; // what Continue resumes from while a shift's end card is up
+let restoredCrew = null; // the crew from a save, for the next shift laid out
+
+/** The crew's instructions and conversations, as a save keeps them. */
+const crewState = () => game?.level?.contracts ? game.workers.map((w) => ({ id: w.id, hire: w.hire, orders: w.orders, scope: w.scope, compileError: w.compileError,
+  memory: w.memory, ast: w.ast, log: (w.log ?? []).slice(-60), seen: Math.min(w.seen ?? 0, 60) })) : restoredCrew;
+/** The quarter in progress, as Continue should find it: the start of the shift to play next. */
+function playState() {
+  if (!playOffers || !quarter || !level?.contracts) return null;
+  if (phase === "end") return endState;
+  const q = phase === "run" ? { ...quarter, money: quarter.start.money, done: [...quarter.start.done] } : { ...quarter, done: [...quarter.done] };
+  q.start = { money: q.money, done: [...q.done] };
+  return { offers: playOffers, quarter: q, over: false };
+}
+function saveNow() {
+  if (!biz?.owner || outOfBusiness(biz, CANDIDATES)) return;
+  biz.id ??= newRunId();
+  saveRun({ id: biz.id, name: biz.name, owner: biz.owner, savedAt: Date.now(), biz, play: playState(), crew: crewState() });
+}
+addEventListener("pagehide", () => saveNow());
+document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && saveNow());
+
+/** Pick a saved run back up: at the board, or at the start of the shift it was on. */
+function resumeRun(run) {
+  if (!run) return;
+  logEvent(null, "load_run", { business: run.name, quarter: run.biz.quarters + 1, play: !!run.play });
+  tutorial = null;
+  biz = run.biz; restoredCrew = run.crew ?? null; playOffers = null;
+  $("#loadScreen").classList.add("is-hidden");
+  if (!run.play) return openBoard();
+  const L = quarterLevel(BUSINESS, biz, run.play.offers, CANDIDATES);
+  // Left on the quarter's last card: it ends the way it would have.
+  if (run.play.over) { settle(biz, L.contracts, run.play.quarter.done, run.play.quarter.money); return openBoard(); }
+  playOffers = run.play.offers;
+  phase = "menu"; started = false;
+  openLevel(L, { resume: run.play.quarter });
+}
+
+// ---------- Load: the filing cabinet ----------
+function fileHTML(run, asking) {
+  const f = runFacts(run), name = escapeHTML(run.name), owner = escapeHTML(run.owner);
+  const body = asking
+    ? `<div class="ct-file-ask"><b>Delete this run?</b><p>${name} closes for good. There's no getting it back.</p></div>
+       <div class="ct-file-btns is-confirm"><button class="ct-btn is-delete" data-del>Delete</button><button class="ct-btn is-keep" data-keep>Keep</button></div>`
+    : `<dl class="ct-file-rows"><dt>Quarter</dt><dd>${f.quarter}</dd><dt>${WORDS.funds}</dt><dd class="is-money">$${f.funds.toLocaleString("en-US")}</dd>
+       <dt>Reputation</dt><dd>${piesHTML(f.rep)}</dd><dt>Last saved</dt><dd>${savedAgo(run.savedAt)}</dd></dl>
+       <div class="ct-file-btns"><button class="ct-btn is-gold" data-go>Continue</button><button class="ct-btn ct-file-trash" data-trash aria-label="Delete" data-tooltip="Delete">${TRASH}</button></div>`;
+  return `<div class="ct-file-tab">${name} · ${owner}</div><div class="ct-file-folder"><div class="ct-file-paper">
+    ${asking ? "" : ""}<div class="ct-file-name">${name}</div><div class="ct-file-owner">${owner}</div>${body}</div></div>`;
+}
+let asking = null; // the run whose Delete is being confirmed
+function renderLoad() {
+  const runs = listRuns();
+  if (!runs.length) return showMenu();
+  $("#drawer").innerHTML = runs.map((r) => `<div class="ct-file" data-run="${escapeHTML(r.id)}">${fileHTML(r, r.id === asking)}</div>`).join("");
+  $$("#drawer .ct-file").forEach((el) => {
+    const run = runs.find((r) => r.id === el.dataset.run);
+    el.querySelector("[data-go]")?.addEventListener("click", () => resumeRun(loadRun(run.id)));
+    el.querySelector("[data-trash]")?.addEventListener("click", () => { asking = run.id; renderLoad(); });
+    el.querySelector("[data-keep]")?.addEventListener("click", () => { asking = null; renderLoad(); });
+    el.querySelector("[data-del]")?.addEventListener("click", () => shred(el, run));
+  });
+}
+function openLoad() {
+  asking = null;
+  logEvent(null, "load_open", { runs: listRuns().length });
+  $("#startScreen").classList.add("is-hidden");
+  renderLoad();
+  $("#loadScreen").classList.remove("is-hidden");
+}
+$("#loadBack").addEventListener("click", () => showMenu());
+
+// Delete shreds the file: a shredder slides under it, the paper feeds down into it and comes out
+// below in strips that curl away; then the file is gone and the drawer closes the gap.
+const SHRED = { strips: 11, wait: 250, feed: 1300, close: 350 };
+function shred(el, run) {
+  if (el.classList.contains("is-shredding")) return;
+  asking = null;
+  logEvent(null, "delete_run", { business: run.name, quarter: run.biz.quarters + 1 });
+  deleteRun(run.id);
+  // What goes through is the file itself, not the question.
+  el.innerHTML = fileHTML(run, false);
+  const folder = el.querySelector(".ct-file-folder"), paper = folder.querySelector(".ct-file-paper");
+  const copy = () => { const c = paper.cloneNode(true); c.style.height = `${paper.offsetHeight}px`; return c; };
+  const whole = document.createElement("div");
+  whole.className = "ct-shred-whole";
+  whole.append(copy());
+  const strips = document.createElement("div");
+  strips.className = "ct-shred-strips";
+  for (let i = 0; i < SHRED.strips; i++) {
+    const s = document.createElement("div"), w = 100 / SHRED.strips;
+    s.className = "ct-shred-strip";
+    s.style.clipPath = `inset(0 ${100 - (i + 1) * w + 0.4}% 0 ${i * w + 0.4}%)`;
+    const c = copy();
+    const side = i - (SHRED.strips - 1) / 2;
+    c.style.setProperty("--dx", `${side * 7 + (i % 2 ? 6 : -6)}px`);
+    c.style.setProperty("--rot", `${side * 2.2 + (i % 3 - 1) * 4}deg`);
+    s.append(c);
+    strips.append(s);
+  }
+  const shredder = document.createElement("div");
+  shredder.className = "ct-shredder";
+  for (const x of [whole, strips]) { x.style.setProperty("--wait", `${SHRED.wait}ms`); x.style.setProperty("--feed", `${SHRED.feed}ms`); }
+  // Drawn over the page, so the strips can fall past the drawer's edge.
+  const fx = document.createElement("div"), r = folder.getBoundingClientRect();
+  fx.className = "ct-shred-fx";
+  Object.assign(fx.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  fx.append(whole, strips, shredder);
+  document.body.append(fx);
+  el.classList.add("is-shredding");
+  hear([{ sound: "putdown", x: 50 }]);
+  setTimeout(() => {
+    el.classList.add("is-gone");
+    fx.classList.add("is-done");
+    setTimeout(() => { fx.remove(); renderLoad(); }, SHRED.close);
+  }, SHRED.wait + SHRED.feed);
+}
+
+/** Open level `n` straight away (tests, ?level=n): the business's level opens its board. */
+function openLevelById(n) {
+  const L = LEVELS.find((L) => L.id === n);
+  if (!L) return;
+  $("#startScreen").classList.add("is-hidden");
+  if (L.business) openBoard(); else openLevel(L);
 }
 
 // ---------- building the floor ----------
@@ -378,6 +553,7 @@ function begin({ force = false } = {}) {
   else game.laborCost = payroll();
   lastSnap = -1e9;
   logEvent(0, "start", { crew: crewSummary() });
+  if (level.contracts) saveNow();
   hear([{ sound: "whistle", x: 50 }]);
   keepTyped();
   buildCrew(); // drop the Let go buttons and the Hire row
@@ -1314,12 +1490,16 @@ function frame(now) {
  * In a quarter, `shift` says which shift that is: "restart" plays this one again (undoing what it
  * spent and shipped, if it ran), "next" moves on to the next one, and "new" starts the quarter over.
  */
-function openLevel(L, { again = false, shift = "restart", keepCrew = false, relaid = false } = {}) {
+function openLevel(L, { again = false, shift = "restart", keepCrew = false, relaid = false, resume = null } = {}) {
   // A new quarter of contracts keeps the crew from the last one, with their instructions; so does
-  // the same shift on a floor you just rearranged (`relaid`).
-  const crew = (again && game?.level === L) || (keepCrew && game?.level.contracts) || relaid ? game.workers : [];
+  // the same shift on a floor you just rearranged (`relaid`). A run picked up from a save brings its
+  // crew from the save.
+  const crew = restoredCrew && L.contracts ? restoredCrew : (again && game?.level === L) || (keepCrew && game?.level.contracts) || relaid ? game.workers : [];
+  restoredCrew = null;
+  endState = null;
   const ran = started || phase === "end";
-  if (!L.quarter) quarter = null;
+  if (resume) quarter = { ...resume, done: [...resume.done], start: { money: resume.money, done: [...resume.done] } };
+  else if (!L.quarter) quarter = null;
   else if (!again || shift === "new") quarter = newQuarter(L);
   else if (shift === "next") nextShift(quarter);
   else if (ran) restartShift(quarter);
@@ -1360,6 +1540,8 @@ function openLevel(L, { again = false, shift = "restart", keepCrew = false, rela
   paused = false;
   setPhase("plan");
   renderFloorEdit();
+  showLesson(L);
+  if (L.contracts) saveNow();
 }
 
 function endLevel() {
@@ -1373,14 +1555,19 @@ function endLevel() {
   $("#endTitle").textContent = won ? "Order filled" : "Shift over";
   $("#endNote").textContent = won ? "" : "The order didn't ship before the shift ended. Try again keeps your crew and their instructions.";
   setEndStats("", [[won ? "Finished in" : "Shipped", won ? fmtTime(t) : `${done}/${total}`], ["Labor cost", `$${Math.round(game.laborCost)}`, LOSS], ["Crew", game.workers.length]]);
-  const next = won && LEVELS.find((L) => L.id === level.id + 1);
+  // In the tutorial, a lesson done leads to the next one, and the last one finishes it.
+  const lesson = tutorial ? LESSONS.indexOf(level) : -1;
+  const next = won && (lesson >= 0 ? LESSONS[lesson + 1] : LEVELS.find((L) => L.id === level.id + 1));
+  const finish = won && lesson >= 0 && !next;
   const btns = [];
   if (next) btns.push(`<button class="ct-btn is-gold" data-go="next">Next: ${next.name}</button>`);
-  btns.push(`<button class="ct-btn ${next ? "" : "is-gold"}" data-go="again">Try again</button>`);
-  btns.push(`<button class="ct-btn" data-go="menu">Levels</button>`);
+  if (finish) btns.push(`<button class="ct-btn is-gold" data-go="finish">Finish Tutorial</button>`);
+  btns.push(`<button class="ct-btn ${next || finish ? "" : "is-gold"}" data-go="again">Try again</button>`);
+  btns.push(`<button class="ct-btn" data-go="menu">${WORDS.mainMenu}</button>`);
   $("#endBtns").innerHTML = btns.join("");
   $("#endBtns").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.go === "next") openLevel(next);
+    else if (b.dataset.go === "finish") endTutorial("finish");
     else if (b.dataset.go === "again") openLevel(level, { again: true });
     else showMenu();
   }));
@@ -1432,7 +1619,7 @@ function endQuarterShift() {
     ? [["new", "Try again", true], ...(won ? [] : [["restart", WORDS.replayShift]])]
     : [["next", "Next shift", true], ["restart", WORDS.replayShift]];
   $("#endBtns").innerHTML = btns.map(([go, text, gold]) => `<button class="ct-btn ${gold ? "is-gold" : ""}" data-go="${go}">${text}</button>`).join("")
-    + `<button class="ct-btn" data-go="menu">Levels</button>`;
+    + `<button class="ct-btn" data-go="menu">${WORDS.mainMenu}</button>`;
   $("#endBtns").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.go === "menu") showMenu();
     else openLevel(level, { again: true, shift: b.dataset.go });
@@ -1597,7 +1784,8 @@ let picked = []; // contracts picked on the board for the coming quarter
 
 /** Between quarters: pick this quarter's contracts, buy equipment. */
 function openBoard() {
-  if (!biz) { biz = newBusiness(); logEvent(null, "run_start"); }
+  if (!biz) { biz = newBusiness(); biz.id = newRunId(); logEvent(null, "run_start"); }
+  playOffers = null; endState = null;
   // A new business is named on its license first; a business that can't go on gets the front page.
   if (!biz.owner) return openLicense();
   const over = outOfBusiness(biz, CANDIDATES);
@@ -1608,7 +1796,9 @@ function openBoard() {
     offers: board(biz).map((c) => pick(c, "id", "size", "color", "count", "pay", "fullCount", "fullPay", "needs")), last: biz.last });
   setPhase("menu");
   paused = false;
-  for (const id of ["startScreen", "endScreen", "pauseScreen"]) $(`#${id}`).classList.add("is-hidden");
+  $("#lessonBar").hidden = true;
+  for (const id of ["startScreen", "endScreen", "pauseScreen", "loadScreen"]) $(`#${id}`).classList.add("is-hidden");
+  saveNow();
   renderBoard();
   $("#boardScreen").classList.remove("is-hidden");
 }
@@ -1666,11 +1856,11 @@ function renderBoard() {
   $("#boardLast").hidden = !L;
   if (L) $("#boardLast").innerHTML = `${WORDS.lastQuarter}: ${L.won} of ${L.of} ${L.of === 1 ? "contract" : "contracts"} shipped, <b class="${L.net >= 0 ? "is-in" : "is-out"}">${signed(L.net)}</b>`;
   $("#boardShifts").textContent = `${QUARTER_SHIFTS} shifts. Every contract is due at the end of the last one.`;
-  // The lender has no spot on the board (Mike, 2026-11-19): he peeks out beside anything you can't
-  // afford, and clicking him opens his loan slip. While you owe him, Funds says so.
+  // The lender has his own spot beside Funds, from quarter 1 (decision 100), and still peeks out
+  // beside anything you can't afford; either one opens his loan slip. What you owe him sits under him.
   const n = biz.loans.length;
   $("#bizOwed").hidden = !n;
-  if (n) $("#bizOwed").textContent = `Owe the lender $${debtOf(biz)} · ${now} of every contract`;
+  if (n) $("#bizOwed").innerHTML = `<span>Owe the lender $${debtOf(biz)}</span><i> · </i><span>${now} of every contract</span>`; // two lines under him
   // "Can't afford" counts what's left after paying the crew for the whole quarter (decision 94).
   const spendable = biz.money - (biz.crew.length ? crewCost(biz, CANDIDATES) * QUARTER_SHIFTS : 0);
   const peek = (price) => (price > spendable ? lenderPeekHTML() : "");
@@ -1800,11 +1990,16 @@ function renderBoard() {
   }));
   placeTrainMenu();
   $$("#boardScreen .ct-biz-bot .ct-skills").forEach(fitTags);
-  $("#boardScreen").querySelectorAll("[data-lender]").forEach((b, i) => b.addEventListener("click", (e) => {
-    e.stopPropagation();
-    slipAt = slipAt === i ? null : i;
-    renderSlip();
-  }));
+  $("#boardScreen").querySelectorAll("[data-lender]").forEach((b) => {
+    if (b.dataset.bound) return; // the spot by Funds stays put across renders
+    b.dataset.bound = "1";
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const i = $$("#boardScreen [data-lender]").indexOf(b);
+      slipAt = slipAt === i ? null : i;
+      renderSlip();
+    });
+  });
   renderSlip();
   $("#boardScreen").querySelectorAll("[data-train-open]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -1949,6 +2144,7 @@ function showGameOver(reason) {
   // (window.ct.photoSeed picks one in tests and screenshots.)
   const photo = ownerPhoto(window.ct?.photoSeed ?? b.quarters * 3 + b.taken + b.wins * 2);
   $("#paperHeadline").textContent = hl;
+  if (b.id) deleteRun(b.id); // a run that ends leaves the list after its newspaper
   logEvent(null, "gameover", { reason, headline: hl, photo: photo.face, quarters: b.quarters, wins: b.wins, taken: b.taken, best: b.best, revenue: b.revenue, costs: b.costs, funds: Math.floor(b.money), owed: debtOf(b), rep: b.rep });
   $("#paperPhoto").innerHTML = ownerHeadSVG(photo.face);
   $("#paperCaption").textContent = photo.caption(b.name);
@@ -1965,7 +2161,7 @@ function showGameOver(reason) {
   fitHeadline();
   document.fonts.ready.then(fitHeadline);
 }
-$("#gameoverNew").addEventListener("click", () => { logEvent(null, "new_run"); biz = null; $("#gameoverScreen").classList.add("is-hidden"); document.body.classList.remove("is-quiet"); openBoard(); });
+$("#gameoverNew").addEventListener("click", () => { $("#gameoverScreen").classList.add("is-hidden"); document.body.classList.remove("is-quiet"); newRun(); });
 $("#gameoverMenu").addEventListener("click", () => { $("#gameoverScreen").classList.add("is-hidden"); document.body.classList.remove("is-quiet"); showMenu(); });
 // The open Train picker (a robot id), if any. A click anywhere else or Escape closes it.
 let trainOpen = null;
@@ -1992,6 +2188,7 @@ $("#boardGo").addEventListener("click", () => {
   // In the order the board lists them, so the tickets on the floor match the board.
   const offers = board(biz).filter((c) => picked.some((p) => p.id === c.id));
   logEvent(null, "quarter_start", { quarter: biz.quarters + 1, contracts: offers.map((c) => pick(c, "id", "size", "color", "count", "pay")), funds: Math.floor(biz.money), rep: biz.rep });
+  playOffers = offers;
   openLevel(quarterLevel(BUSINESS, biz, offers, CANDIDATES), { keepCrew: true });
 });
 
@@ -2027,10 +2224,15 @@ function endBusinessShift(won, last, done, total, shippedBefore) {
   const repBefore = biz.rep ?? REP.max, repAfter = afterQuarter(repBefore, pays);
   if (over) setEndStats(rows + recapHTML({ start: level.quarter.budget, paid, cut, crew: crewPayAll, rep: [repBefore, repAfter], owed: owedAfter }), []);
   else setEndStats(rows, stats);
+  // Left here, Continue picks up at the next shift, or settles the quarter if it's over.
+  const after = { ...quarter, done: [...quarter.done], shift: over ? n : n + 1 };
+  after.start = { money: after.money, done: [...after.done] };
+  endState = { offers: playOffers ?? cs, quarter: after, over };
+  saveNow();
   const btns = over ? [["board", WORDS.toBoard, true]]
     : [["next", "Next shift", true], ["restart", WORDS.replayShift]];
   $("#endBtns").innerHTML = btns.map(([go, text, gold]) => `<button class="ct-btn ${gold ? "is-gold" : ""}" data-go="${go}">${text}</button>`).join("")
-    + `<button class="ct-btn" data-go="menu">Levels</button>`;
+    + `<button class="ct-btn" data-go="menu">${WORDS.mainMenu}</button>`;
   $("#endBtns").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     logEvent(null, "end_card", { go: b.dataset.go });
     if (b.dataset.go === "menu") showMenu();
@@ -2089,8 +2291,13 @@ $("#restartBtn").addEventListener("click", () => { logEvent(game?.t ?? null, "re
 $("#menuBtn").addEventListener("click", () => showMenu());
 
 applyWords();
-renderLevels();
+renderMenu();
 initAccess();
+// Tests and quick checks open a level directly: ?level=3 (7 is your business's board).
+{
+  const n = +new URLSearchParams(location.search).get("level");
+  if (n) openLevelById(n);
+}
 requestAnimationFrame(frame);
 
 // While iterating locally: if the game's files change after this tab loaded, say so, so an old tab
@@ -2116,7 +2323,7 @@ requestAnimationFrame(frame);
 // Test hook: drive the game from Playwright or the console.
 window.ct = {
   get game() { return game; }, get phase() { return phase; }, get started() { return started; }, get quarter() { return quarter; },
-  openLevel: (n) => openLevel(LEVELS[n - 1]), unlockAll: () => { unlocked = LEVELS.length; renderLevels(); },
+  openLevel: (n) => openLevel(LEVELS[n - 1]), goLevel: (n) => openLevelById(n), saveNow, listRuns, resumeRun, showMenu, openLoad, startTutorial, newRun,
   step: (dt) => { if (started) { step(game, dt); hear(footstepCues(game, feet)); } handleEvents(); render(); },
   get heard() { return heard; }, get soundOn() { return soundOn; },
   give: (id, text) => giveInstructions(worker(id), text), say: (id, text) => message(worker(id), "message", text),

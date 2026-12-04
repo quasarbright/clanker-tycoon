@@ -21,7 +21,7 @@ const endShift = (page, fill = []) => page.evaluate((fill) => {
 test("a run's business, UI and errors all reach the play log", async ({ page }) => {
   const lines = await capture(page);
   await page.goto("/?playlog");
-  await page.click('[data-level="7"]');
+  await page.evaluate(() => ct.goLevel(7));
   await page.fill("#licenseName", "Clank & Sons");
   await page.fill("#licenseOwner", "Mike");
   await page.click("#licenseGo");
@@ -60,7 +60,7 @@ test("the web build keeps the log in the browser; a small Download log link save
   const box = await link.boundingBox();
   expect(box.height).toBeLessThan(30); // small and out of the way, bottom left
   expect(box.x).toBeLessThan(40);
-  await page.click('[data-level="3"]');
+  await page.evaluate(() => ct.goLevel(3));
   const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
   const text = readFileSync(await download.path(), "utf8");
   const types = text.trim().split("\n").map((l) => JSON.parse(l).type);

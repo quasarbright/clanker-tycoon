@@ -9,7 +9,7 @@ async function openBoard(page, q = 0, crew = ["blip", "pip"]) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await page.evaluate(() => ct.license("Clank & Sons", "Mike")); // skip the license (its own test below)
-  await page.click('[data-level="7"]');
+  await page.evaluate(() => ct.goLevel(7));
   await expect(page.locator("#boardScreen")).toBeVisible();
   // Most of these tests are about a crew: they give the business the two robots runs used to start
   // with. A run itself starts with just you (decision 95, its own test below).
@@ -61,7 +61,7 @@ test("the shop opens a section a quarter: dated shutters, then Now open (decisio
   await openBoard(page);
   const shut = () => page.locator(".ct-shop-col.is-shut").evaluateAll((els) => els.map((e) => [e.dataset.section, e.querySelector(".ct-opens").textContent]));
   expect(await shut()).toEqual([["recruit", "Opens quarter 2"], ["machines", "Opens quarter 3"], ["training", "Opens quarter 4"]]);
-  await expect(page.locator("[data-recruit], [data-buy], [data-train-open], [data-lender]").locator("visible=true")).toHaveCount(0);
+  await expect(page.locator("[data-recruit], [data-buy], [data-train-open], .ct-lender-peek").locator("visible=true")).toHaveCount(0);
   await expect(page.locator(".ct-now-open")).toHaveCount(0);
   for (const [q, part] of [[1, "recruit"], [2, "machines"], [3, "training"]]) {
     await page.evaluate((q) => { ct.biz.quarters = q; ct.openBoard(); }, q);
@@ -130,8 +130,37 @@ test("the lender peeks out beside what you can't afford, after the quarter's cre
   }));
   expect(peeks.length).toBeGreaterThan(0);
   for (const [price, peek] of peeks) expect(peek).toBe(price > 55);
-  await expect(page.locator("[data-lender]").first()).toContainText("Need some money?");
-  await expect(page.locator(".ct-investor")).toHaveCount(0); // no fixed spot on the board
+  await expect(page.locator(".ct-lender-peek").first()).toContainText("Need some money?");
+});
+
+test("the lender has his own spot by Funds from quarter 1: Borrow opens his slip, and what you owe sits under him (decision 100)", async ({ page }) => {
+  await openBoard(page, 0, []);
+  // Everything affordable: no peeks, and he's still there.
+  await page.evaluate(() => { ct.biz.money = 5000; ct.renderBoard(); });
+  await expect(page.locator(".ct-lender-peek")).toHaveCount(0);
+  await expect(page.locator("#lenderSpot")).toBeVisible();
+  await expect(page.locator("#lenderSpot")).toHaveText("Borrow");
+  const headHeight = () => page.locator(".ct-board-head").evaluate((h) => [...h.children].map((c) => Math.round(c.getBoundingClientRect().height)));
+  const before = await headHeight();
+  expect(new Set(before.slice(0, 3)).size).toBe(1); // name, Funds and reputation one height
+  await page.click("#lenderSpot");
+  await expect(page.locator("#lenderSlip")).toBeVisible();
+  await page.click('[data-loan="0"]');
+  // Owing: two lines under him, inside his column, and the header row still lines up.
+  const owed = page.locator(".ct-lender-col #bizOwed");
+  await expect(owed).toBeVisible();
+  const lines = await owed.locator("span").evaluateAll((els) => els.map((e) => [e.textContent, Math.round(e.getBoundingClientRect().top)]));
+  expect(lines.map((l) => l[0])).toEqual(["Owe the lender $110", "10% of every contract"]);
+  expect(lines[1][1]).toBeGreaterThan(lines[0][1]);
+  const after = await headHeight();
+  expect(new Set(after.slice(0, 3)).size).toBe(1);
+  expect(after[1]).toBeLessThanOrEqual(116);
+  // Clicking him twice closes the slip again (the spot isn't bound twice by re-renders).
+  await page.evaluate(() => ct.renderBoard());
+  await page.click("#lenderSpot");
+  await expect(page.locator("#lenderSlip")).toBeVisible();
+  await page.click("#lenderSpot");
+  await expect(page.locator("#lenderSlip")).toBeHidden();
 });
 
 test("loans: his slip, a flat 10% fee, 10% of each contract per loan, three at most, then he won't lend", async ({ page }) => {
@@ -280,7 +309,7 @@ test("the paper runs one of four photos of you, each with its caption", async ({
   await openBoard(page);
   const seen = {};
   for (let seed = 0; seed < 4; seed++) {
-    if (seed) { await page.click("#gameoverMenu"); await page.evaluate(() => ct.license("Clank & Sons", "Mike")); await page.click('[data-level="7"]'); }
+    if (seed) { await page.click("#gameoverMenu"); await page.evaluate(() => ct.license("Clank & Sons", "Mike")); await page.evaluate(() => ct.goLevel(7)); }
     await page.evaluate((seed) => { ct.photoSeed = seed; ct.biz.rep = 0; ct.openBoard(); }, seed);
     await expect(page.locator("#gameoverScreen")).toBeVisible();
     const face = await page.locator("#paperPhoto .ct-owner").evaluate((e) => [...e.classList].find((c) => c.startsWith("is-")));
@@ -566,7 +595,7 @@ test("a new business starts on its license: name it, sign it, and the lender sta
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await page.click('[data-level="7"]');
+  await page.evaluate(() => ct.goLevel(7));
   await expect(page.locator("#licenseScreen")).toBeVisible();
   await expect(page.locator("#boardScreen")).toBeHidden();
   await expect(page.locator("#licenseScreen")).not.toContainText(/quarter/i); // makes no sense on a license (Mike)
@@ -628,7 +657,8 @@ test("out of business: the front page lands on the floor, with the run's numbers
   await page.evaluate(() => Promise.all([document.fonts.ready, ...document.getAnimations().map((a) => a.finished)]));
   const fits = await page.evaluate(() => ["#gameoverPaper", ".ct-gameover-panel"].every((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }));
   expect(fits).toBe(true);
-  // A new run starts on a fresh license.
+  // A new run starts on a fresh license (once the tutorial has been seen; menu.spec has the first time).
+  await page.evaluate(() => localStorage.setItem("clanker-tycoon:tutorial-seen", "1"));
   await page.click("#gameoverNew");
   await expect(page.locator("#licenseScreen")).toBeVisible();
   expect(await page.evaluate(() => [ct.biz.quarters, ct.biz.owner])).toEqual([0, ""]);
@@ -636,7 +666,7 @@ test("out of business: the front page lands on the floor, with the run's numbers
 
 test("Pam's review of the license: long names fit, the lender waits for the stamp, the floor behind is quiet (decision 74)", async ({ page }) => {
   await page.goto("/");
-  await page.click('[data-level="7"]');
+  await page.evaluate(() => ct.goLevel(7));
   await expect(page.locator("#licenseLender")).toHaveText('"Sign at the bottom."');
   for (const sel of ["#pauseBtn", "#clock", "#coach"]) await expect(page.locator(sel)).toBeHidden();
   await page.fill("#licenseName", "W".repeat(28));

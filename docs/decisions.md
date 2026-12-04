@@ -1566,3 +1566,28 @@ and clicking either opens the same loan slip as the peek. Mike's change: the "Ow
 10% of every contract" line moves from under the Funds figure to beneath the lender, so what you
 owe sits with the one you owe it to.
 **Builds on:** decision 100 (where he sits); this settles how he looks there.
+
+### 102. The main menu, saves and Load, built; Delete shreds (2026-12-04)
+
+**Question:** how decision 95's main menu and saves get built from the mocks Mike approved on the
+review canvas ("good"), and his comments on them.
+**Picked:**
+- **As mocked:** paper cards for Continue (newest run), New Run, Load a Run (more than one run on
+  file) and Tutorial; a filing cabinet for Load, newest first; a lesson count and Skip Tutorial at
+  the top right of the tutorial. The first New Run plays the tutorial; after that it goes straight
+  to the license. Saves live in localStorage (`src/saves.js`), one per run.
+- **Delete and Keep** (Mike: "have it be delete and keep, but delete shreds"). The buttons are the
+  standard words, and Delete plays the file going down through a shredder and out in strips. The
+  question above them says "Delete this run?" to match the button (it was "Shred this file?").
+- **When it saves:** at the board, when a shift is laid out, at Start, at every shift card, and when
+  the tab is hidden or closed. Continue puts you at the start of the next shift to play; a shift left
+  halfway replays from its Start with the funds as they were then; a quarter left on its last card
+  settles on Continue. The crew's instructions and the last 60 lines of each chat come back with it.
+- **Levels becomes Main Menu** everywhere (the pause card, the board, the shift cards, the front
+  page). Pam's reading of Mike's "we don't need this anymore with the new design" on the lender-slip
+  picture: it pointed at the Levels button, which the menu replaces.
+- **No tape on the lender's slip** (Mike: "Tape doesn't make sense on a speech bubble"). The
+  speech-bubble tail stays.
+- Levels 5 and 6 stay in the code, reachable only by `?level=n` and `ct.goLevel(n)` for tests;
+  nothing in the game leads to them.
+**Replaces:** the level select.

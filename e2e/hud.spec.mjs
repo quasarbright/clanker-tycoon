@@ -7,7 +7,7 @@ test("the shift header has room: funds clear of the contracts row, nothing scrol
     await page.setViewportSize(size);
     await page.goto("/");
     await page.evaluate(() => ct.license("Clank & Sons", "Mike"));
-    await page.click('[data-level="7"]');
+    await page.evaluate(() => ct.goLevel(7));
     const [small] = await page.locator("[data-contract]").evaluateAll((els) => els.map((e) => e.dataset.contract));
     await page.click(`[data-contract="${small}"]`);
     await page.click("#boardGo");
@@ -26,11 +26,11 @@ test("the shift header has room: funds clear of the contracts row, nothing scrol
 test("painting by hand offers only the colors the order still needs", async ({ page }) => {
   await page.goto("/");
   // Level 5 wants green and red: no blue, the red widget's own color never.
-  await page.click('[data-level="5"]');
+  await page.evaluate(() => ct.goLevel(5));
   expect(await page.evaluate(() => ct.paintChoices("red"))).toEqual(["green"]);
   // Level 4 wants blue.
   await page.goto("/");
-  await page.click('[data-level="4"]');
+  await page.evaluate(() => ct.goLevel(4));
   expect(await page.evaluate(() => ct.paintChoices("red"))).toEqual(["blue"]);
   // Nothing painted left to ship: every other color, so you can still paint.
   await page.evaluate(() => { for (const l of ct.game.order) l.done = l.count; });
@@ -40,7 +40,7 @@ test("painting by hand offers only the colors the order still needs", async ({ p
 test("a crate is drawn as a crate: the X-braced case, no colored dots like a box", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => ct.license("Clank & Sons", "Mike"));
-  await page.click('[data-level="7"]');
+  await page.evaluate(() => ct.goLevel(7));
   await page.evaluate(() => { ct.biz.money = 900; ct.buy("assembler"); ct.renderBoard(); });
   const [small] = await page.locator("[data-contract]").evaluateAll((els) => els.map((e) => e.dataset.contract));
   await page.click(`[data-contract="${small}"]`);
@@ -65,7 +65,7 @@ test("a crate is drawn as a crate: the X-braced case, no colored dots like a box
 test("the Assembler is a grid: six equal cells in one row, a box and a crate the same size, empty, half full or full (Mike)", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => ct.license("Clank & Sons", "Mike"));
-  await page.click('[data-level="7"]');
+  await page.evaluate(() => ct.goLevel(7));
   await page.evaluate(() => { ct.biz.money = 900; ct.buy("assembler"); ct.renderBoard(); });
   const [small] = await page.locator("[data-contract]").evaluateAll((els) => els.map((e) => e.dataset.contract));
   await page.click(`[data-contract="${small}"]`);

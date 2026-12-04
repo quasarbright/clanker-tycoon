@@ -18,6 +18,7 @@ export const WORDS = {
   funds: "Funds", // your money (never "budget": Mike, 2026-11-18, "let's just say funds")
   startQuarter: "Start the quarter",
   lender: "The lender",
+  borrow: "Borrow", // the lender's own spot by Funds (decision 100)
   needMoney: "Need some money?", // the lender, peeking out beside something you can't afford
   pickFirst: "← Pick a contract first", // under Start while nothing is picked
   nowOpen: "Now open", // a board section that opened this quarter (decision 94)
@@ -25,6 +26,10 @@ export const WORDS = {
   crewPay: "Crew pay",
   thisShift: "This shift",
   replayShift: "Replay this shift",
+  // the main menu (decision 95); standard game wording (Mike: "Back to the start" → "Main Menu")
+  mainMenu: "Main Menu",
+  newRun: "New Run",
+  skipTutorial: "Skip Tutorial",
   // the quarter's recap (decision 72)
   toBoard: "To the board",
   startedWith: "Started with",

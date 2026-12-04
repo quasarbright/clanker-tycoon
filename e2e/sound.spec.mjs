@@ -4,7 +4,7 @@ import { test, expect } from "./fixtures.mjs";
 
 test("Start blows the whistle, sim events make their sounds, and the files are there", async ({ page }) => {
   await page.goto("/");
-  await page.click('[data-level="1"]');
+  await page.evaluate(() => ct.goLevel(1));
   await page.evaluate(() => ct.begin());
   expect(await page.evaluate(() => ct.heard.map((c) => c.sound))).toContain("whistle");
   await page.evaluate(() => { ct.game.events.push({ t: 0, type: "pickUp", worker: "you", station: "SUPPLY", item: "widget" }, { t: 0, type: "ship", worker: "you", matched: true, item: "widget", colors: ["red"] }); ct.step(0.01); });
@@ -18,7 +18,7 @@ test("Start blows the whistle, sim events make their sounds, and the files are t
 
 test("the speaker button turns sound off, and it stays off after a reload", async ({ page }) => {
   await page.goto("/");
-  await page.click('[data-level="1"]');
+  await page.evaluate(() => ct.goLevel(1));
   const btn = page.locator("#soundBtn");
   await expect(btn).toBeVisible();
   await expect(btn).toHaveAttribute("aria-label", "Sound on");
@@ -27,7 +27,7 @@ test("the speaker button turns sound off, and it stays off after a reload", asyn
   await expect(btn).toHaveAttribute("aria-label", "Sound off");
   await expect(btn).toHaveClass(/is-off/);
   await page.reload();
-  await page.click('[data-level="1"]');
+  await page.evaluate(() => ct.goLevel(1));
   await expect(page.locator("#soundBtn")).toHaveAttribute("aria-label", "Sound off");
   expect(await page.evaluate(() => ct.soundOn)).toBe(false);
   await page.locator("#soundBtn").click();
@@ -36,7 +36,7 @@ test("the speaker button turns sound off, and it stays off after a reload", asyn
 
 test("the sound button sits right next to the pause button (Mike)", async ({ page }) => {
   await page.goto("/");
-  await page.click('[data-level="5"]');
+  await page.evaluate(() => ct.goLevel(5));
   const [p, s] = await Promise.all(["#pauseBtn", "#soundBtn"].map((id) => page.locator(id).boundingBox()));
   expect(Math.abs(p.y - s.y)).toBeLessThan(1);
   expect(s.x - (p.x + p.width)).toBeGreaterThanOrEqual(4);

@@ -1,0 +1,129 @@
+// The main menu, the tutorial and saves (decision 95), in a real browser. The model is faked.
+import { test, expect } from "./fixtures.mjs";
+
+const signLicense = async (page, name = "Clank & Sons", owner = "Mike") => {
+  await expect(page.locator("#licenseScreen")).toBeVisible();
+  await page.fill("#licenseName", name);
+  await page.fill("#licenseOwner", owner);
+  await page.click("#licenseGo");
+  await expect(page.locator("#boardScreen")).toBeVisible();
+};
+const menuCards = (page) => page.locator("#menuCards [data-menu]").evaluateAll((els) => els.map((e) => e.dataset.menu));
+
+test("first launch: New Run and Tutorial; the first New Run plays the tutorial with Skip Tutorial, then the license", async ({ page }) => {
+  await page.goto("/");
+  expect(await menuCards(page)).toEqual(["new", "tutorial"]);
+  await expect(page.locator("#levels")).toHaveCount(0); // level select is gone
+  await page.click('[data-menu="new"]');
+  await expect(page.locator("#lessonBar")).toBeVisible();
+  await expect(page.locator("#lessonOf")).toHaveText("Lesson 1 of 4 · By hand");
+  await expect(page.locator("#skipTutorial")).toHaveText("Skip Tutorial");
+  expect(await page.evaluate(() => ct.level.id)).toBe(1);
+  await page.click("#skipTutorial");
+  await signLicense(page);
+  await expect(page.locator("#lessonBar")).toBeHidden();
+  // Seen once, New Run goes straight to the license.
+  await page.click("#boardMenuBtn");
+  await page.click('[data-menu="new"]');
+  await expect(page.locator("#licenseScreen")).toBeVisible();
+});
+
+test("the tutorial is four lessons in order; finishing the last goes back to the menu when it was opened from there", async ({ page }) => {
+  await page.goto("/");
+  await page.click('[data-menu="tutorial"]');
+  for (const [i, name] of ["By hand", "Boxes", "Crew", "Paint"].entries()) {
+    await expect(page.locator("#lessonOf")).toHaveText(`Lesson ${i + 1} of 4 · ${name}`);
+    await page.evaluate(() => { const g = ct.game; ct.begin(); g.order.forEach((l) => (l.done = l.count)); g.over = true; g.won = true; g.events.push({ type: "end" }); ct.step(0); });
+    await expect(page.locator("#endScreen")).toBeVisible();
+    await page.click(i < 3 ? '[data-go="next"]' : '[data-go="finish"]');
+  }
+  await expect(page.locator("#startScreen")).toBeVisible();
+  await expect(page.locator("#lessonBar")).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("clanker-tycoon:tutorial-seen"))).toBe("1");
+});
+
+test("a run saves itself: Continue picks it up at the board, and mid-quarter at the next shift with the crew's instructions", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("clanker-tycoon:tutorial-seen", "1"));
+  await page.click('[data-menu="new"]');
+  await signLicense(page, "Tinplate Goods", "Ana");
+  await page.reload();
+  expect(await menuCards(page)).toEqual(["continue", "new", "tutorial"]);
+  await expect(page.locator('[data-menu="continue"]')).toContainText("Tinplate Goods · Ana");
+  await expect(page.locator('[data-menu="continue"]')).toContainText("Quarter 1 · $100");
+  await page.click('[data-menu="continue"]');
+  await expect(page.locator("#boardScreen")).toBeVisible();
+  // Into a quarter with a robot who has instructions, then one shift played.
+  await page.evaluate(() => { ct.biz.crew = ["blip"]; ct.biz.money = 300; ct.openBoard(); });
+  const [small] = await page.locator("[data-contract]").evaluateAll((els) => els.map((e) => e.dataset.contract));
+  await page.click(`[data-contract="${small}"]`);
+  await page.click("#boardGo");
+  await page.evaluate(() => {
+    ct.useFakeLlm(async () => ({ reply: "On it.", instructions: "carry reds to pack", problem: "", program: `while (needs("red") > 0) { move("SUPPLY"); pickUp("red"); move("PACK"); putDown(); }` }));
+    ct.hire("blip");
+  });
+  await page.evaluate(() => ct.give("blip", "Carry red widgets from the supply to Pack."));
+  await expect.poll(() => page.evaluate(() => ct.game.workers.every((w) => w.ast && !w.compiling))).toBe(true);
+  await page.evaluate(() => { const g = ct.game; ct.begin(); ct.step(1); g.order[0].done = 6; g.over = true; g.won = false; g.t = 120; g.events.push({ type: "end" }); ct.step(0); });
+  await expect(page.locator("#endTitle")).toHaveText("Shift 1 done");
+  const money = await page.evaluate(() => Math.floor(ct.quarter.money));
+  // Left on the shift card: Continue opens shift 2, with what shipped, the funds after shift 1 and Blip's instructions.
+  await page.reload();
+  await page.click('[data-menu="continue"]');
+  await expect(page.locator("#levelName")).toContainText("Shift 2 of 3");
+  expect(await page.evaluate(() => [ct.phase, ct.quarter.done[0], Math.floor(ct.quarter.money)])).toEqual(["plan", 6, money]);
+  expect(await page.evaluate(() => ct.game.workers.map((w) => [w.id, w.orders, !!w.ast]))).toEqual([["blip", "carry reds to pack", true]]);
+  // Left halfway through a shift: it replays from its Start, funds as they were then.
+  await page.evaluate(() => { ct.begin(); ct.step(2); });
+  await page.reload();
+  await page.click('[data-menu="continue"]');
+  expect(await page.evaluate(() => [ct.phase, ct.quarter.shift, Math.floor(ct.quarter.money)])).toEqual(["plan", 2, money]);
+});
+
+test("Load lists every run; the trash asks Delete or Keep, and Delete shreds the file", async ({ page }) => {
+  await page.goto("/");
+  // Three real runs, started one after another (the newest is Rivet Brothers).
+  for (const name of ["Clank & Sons", "Tinplate Goods", "Rivet Brothers"]) {
+    await page.evaluate((name) => { ct.showMenu(); ct.license(name, "Mike"); ct.goLevel(7); }, name);
+    await page.waitForTimeout(20);
+  }
+  await page.evaluate(() => ct.showMenu());
+  expect(await menuCards(page)).toEqual(["continue", "new", "load", "tutorial"]);
+  await expect(page.locator('[data-menu="load"]')).toContainText("3 businesses on file.");
+  await page.click('[data-menu="load"]');
+  await expect(page.locator("#loadScreen")).toBeVisible();
+  await expect(page.locator(".ct-file-name")).toHaveText(["Rivet Brothers", "Tinplate Goods", "Clank & Sons"]); // newest first
+  // All files one size, in one row.
+  const boxes = await page.locator(".ct-file").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }));
+  expect(new Set(boxes.map(String)).size).toBe(1);
+  const tin = page.locator(".ct-file").nth(1);
+  await tin.locator("[data-trash]").click();
+  await expect(tin.locator(".ct-file-btns button")).toHaveText(["Delete", "Keep"]);
+  await tin.locator("[data-keep]").click();
+  await expect(tin.locator("[data-go]")).toHaveText("Continue");
+  await tin.locator("[data-trash]").click();
+  await tin.locator("[data-del]").click();
+  await expect(page.locator(".ct-shred-fx .ct-shredder")).toHaveCount(1);
+  await expect(page.locator(".ct-shred-fx .ct-shred-strip")).toHaveCount(11);
+  await expect(page.locator(".ct-file")).toHaveCount(2, { timeout: 5000 });
+  expect(await page.evaluate(() => ct.listRuns().map((r) => r.name))).toEqual(["Rivet Brothers", "Clank & Sons"]);
+  // Continue from a file opens that run's board.
+  await page.locator(".ct-file").nth(1).locator("[data-go]").click();
+  await expect(page.locator("#boardScreen")).toBeVisible();
+  await expect(page.locator("#boardBiz")).toContainText("Clank & Sons");
+});
+
+test("a run that ends leaves the file after its newspaper", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => { ct.license("Clank & Sons", "Mike"); ct.goLevel(7); });
+  expect(await page.evaluate(() => ct.listRuns().length)).toBe(1);
+  await page.evaluate(() => { ct.biz.rep = 0; ct.openBoard(); });
+  await expect(page.locator("#gameoverScreen")).toBeVisible();
+  expect(await page.evaluate(() => ct.listRuns().length)).toBe(0);
+});
+
+test("Levels is gone: every way out says Main Menu, and the lender's slip has no tape (Mike)", async ({ page }) => {
+  await page.goto("/");
+  for (const id of ["#menuBtn", "#boardMenuBtn", "#gameoverMenu"]) await expect(page.locator(id)).toHaveText("Main Menu");
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector("#lenderSlip"), "::before").content)).toBe("none");
+});

@@ -350,7 +350,17 @@
     .ct-forecast .is-total { border-top: 1px solid var(--border); padding-top: 4px; margin-top: 2px; color: var(--text); font-weight: 700; }
     .ct-forecast b.is-total { color: var(--accent); font-size: 1.05rem; }
     .ct-forecast-note { grid-column: 1 / -1; font-size: .82rem; margin-top: 4px; }
-    .ct-board-money { text-align: right; }
+    .ct-board-money { text-align: right; flex-direction: row; align-items: center; gap: 26px; }
+    .ct-funds-col { display: flex; flex-direction: column; align-items: flex-end; }
+    .ct-lender-col { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .ct-lender-spot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; font: 600 .76rem var(--font-ui); color: #2a2418; }
+    .ct-lender-spot img { width: 34px; height: 34px; }
+    .ct-lender-spot span { background: #efe6cf; border-radius: 8px; padding: 3px 12px; box-shadow: 0 2px 0 #0006; }
+    .ct-lender-spot:hover span { background: #fff6dc; }
+    .ct-lender-spot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+    .ct-lender-col .ct-owed { font-size: .76rem; line-height: 1.3; margin-top: 6px; }
+    .ct-lender-col .ct-owed span { display: block; }
+    .ct-lender-col .ct-owed i { display: none; }
     .ct-sign { font-family: var(--font-ui); font-weight: 700; padding-right: 1px; }
     .ct-board-last { color: var(--muted); font-size: .9rem; margin-top: 2px; }
     .ct-board-last[hidden] { display: none; }
@@ -485,10 +495,83 @@
     .ct-lender-peek span { position: relative; background: #efe6cf; border-radius: 8px; padding: 4px 9px; box-shadow: 0 2px 0 #0006; }
     .ct-lender-peek span::before { content: ""; position: absolute; left: -5px; top: 50%; margin-top: -5px; border: 5px solid transparent; border-left: 0; border-right-color: #efe6cf; }
     .ct-lender-peek:hover span { background: #fff6dc; }
+
+    /* ---------- the main menu (decision 95): the intro on the left, paper cards on the right ---------- */
+    .ct-menu { display: grid; gap: 16px; }
+    .ct-menu-card { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; border-radius: 4px; padding: 16px 22px 18px; background: #efe6cf; color: #2a2418; box-shadow: 0 6px 0 #0007; cursor: pointer; font: inherit; transition: transform .12s, box-shadow .12s; }
+    .ct-menu-card:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #0007; }
+    .ct-menu-card:active { transform: translateY(2px); box-shadow: 0 3px 0 #0007; }
+    .ct-menu-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .ct-menu-kicker { display: block; font: 700 .74rem "Old Standard TT", Georgia, serif; letter-spacing: .24em; text-transform: uppercase; color: #6b6150; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ct-menu-title { display: block; font: 400 1.75rem/1.2 var(--font-display); color: #1b1a17; margin: 2px 0 2px; }
+    .ct-menu-line { display: flex; align-items: center; gap: 6px; font: 1.02rem/1.35 "Old Standard TT", Georgia, serif; color: #3a3426; white-space: nowrap; overflow: hidden; }
+    .ct-menu-line .ct-rep-pies { display: inline-flex; gap: 3px; }
+    .ct-menu-card > svg { color: #6b6150; }
+    .ct-menu-card.is-continue::before { content: ""; position: absolute; top: -9px; left: 38px; width: 96px; height: 22px; background: #d9c99a; opacity: .9; transform: rotate(-3deg); }
+    .ct-start-intro { text-align: center; }
+    /* reputation on paper (menu and files): green pips, empty ones a tan dent */
+    .ct-menu-line .ct-pie, .ct-file-rows .ct-pie { width: 18px; height: 18px; }
+    :is(.ct-menu-line, .ct-file-rows) .ct-pie circle.bg { fill: #d8ccad; stroke: none; }
+    :is(.ct-menu-line, .ct-file-rows) .ct-pie path, :is(.ct-menu-line, .ct-file-rows) .ct-pie circle.full { fill: #1f9a52; }
+
+    /* the tutorial's lesson, top right, with its way out */
+    .ct-lesson { display: flex; align-items: center; gap: 16px; color: var(--muted); font-size: 1rem; }
+    .ct-lesson[hidden] { display: none; }
+    .ct-lesson b { color: var(--text); }
+    .ct-lesson .ct-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* ---------- Load: the filing cabinet ---------- */
+    .ct-cabinet { width: min(1180px, 100%); max-height: calc(100vh - 60px); display: flex; flex-direction: column; box-sizing: border-box; padding: 22px 24px 30px; border-radius: 18px; background: linear-gradient(#5a616c, #464c56); box-shadow: 0 30px 80px #000c, inset 0 1px 0 #ffffff22; }
+    .ct-cabinet-head { display: flex; align-items: center; gap: 22px; margin-bottom: 18px; color: #d6d9de; }
+    .ct-cabinet-head > span { flex: 1; }
+    .ct-cabinet-label { padding: 8px 22px; background: #efe6cf; color: #1b1a17; border: 3px solid #2b2f36; font: 900 1.2rem "Playfair Display", serif; letter-spacing: .2em; text-transform: uppercase; }
+    .ct-cabinet-head .ct-btn { display: inline-flex; align-items: center; gap: 6px; }
+    .ct-drawer { min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; padding: 40px 28px 28px; border-radius: 8px; background: #1d2129; box-shadow: inset 0 6px 18px #000a; }
+    .ct-file { position: relative; transition: opacity .3s; }
+    .ct-file-tab { position: absolute; left: 0; top: -30px; max-width: 72%; padding: 6px 18px 8px; border-radius: 6px 6px 0 0; background: #d7b46a; color: #2a2010; font: 600 .95rem var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+    .ct-file-folder { position: relative; padding: 14px; border-radius: 0 6px 6px 6px; background: #d7b46a; box-shadow: 0 8px 18px #0008; }
+    .ct-file-paper { position: relative; height: 300px; box-sizing: border-box; padding: 20px 22px 22px; background: #efe6cf; color: #1b1a17; display: flex; flex-direction: column; }
+    .ct-file-name { font: 400 1.5rem/1.2 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ct-file-owner { font: italic 700 1.25rem "Playfair Display", serif; color: #3a3426; margin-bottom: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ct-file-rows { display: grid; grid-template-columns: auto 1fr; gap: 4px 22px; font: 1.1rem "Old Standard TT", Georgia, serif; align-items: center; }
+    .ct-file-rows dt { color: #6b6150; }
+    .ct-file-rows dd { margin: 0; }
+    .ct-file-rows .is-money { font: 600 1.1rem var(--font-mono); color: #1d7a3e; }
+    .ct-file-rows .ct-rep-pies { display: inline-flex; gap: 4px; vertical-align: -2px; }
+    .ct-file-btns { margin-top: auto; display: grid; grid-template-columns: 1fr 58px; gap: 14px; }
+    .ct-file-btns.is-confirm { grid-template-columns: 1fr 1fr; }
+    .ct-file-btns .ct-btn { height: 58px; }
+    .ct-file-trash { padding: 0; display: grid; place-items: center; background: transparent; color: #4a4232; box-shadow: inset 0 0 0 1px #b9ab86; }
+    .ct-file-trash:hover { background: #e4d9bd; }
+    .ct-btn.is-delete { background: #b8322a; color: #fff; box-shadow: 0 4px 0 #7a1c16; }
+    .ct-btn.is-keep { background: #1f242c; color: #fff; box-shadow: 0 4px 0 #0b0d10; }
+    .ct-file-ask { margin: auto 0 0; text-align: center; }
+    .ct-file-ask b { display: block; font: 900 1.6rem "Playfair Display", serif; color: #b8322a; text-transform: uppercase; letter-spacing: .02em; margin-bottom: 4px; }
+    .ct-file-ask p { margin: 0 0 18px; font: 1.1rem/1.45 "Old Standard TT", Georgia, serif; }
+    /* Delete: the file goes down through a shredder and comes out in strips (Mike, 2026-12-04:
+       "have it be delete and keep, but delete shreds"). */
+    .ct-shredder { position: absolute; left: -10px; right: -10px; bottom: -14px; height: 26px; z-index: 3; border-radius: 6px; background: linear-gradient(#3a3f47, #23272e); box-shadow: 0 6px 14px #000a, inset 0 2px 0 #ffffff1c; animation: shredderIn .25s ease-out both; }
+    .ct-shredder::after { content: ""; position: absolute; left: 14px; right: 14px; top: 10px; height: 6px; border-radius: 3px; background: repeating-linear-gradient(90deg, #0b0d10 0 10px, #6d737c 10px 12px); }
+    @keyframes shredderIn { from { transform: translateY(18px); opacity: 0; } }
+    .ct-file.is-shredding .ct-file-tab { animation: fadeOut .3s ease-in both; }
+    .ct-file.is-shredding .ct-file-folder { background: transparent; box-shadow: none; transition: background .3s, box-shadow .3s; }
+    .ct-file.is-shredding .ct-file-folder > .ct-file-paper { visibility: hidden; }
+    .ct-shred-fx { position: fixed; z-index: 60; pointer-events: none; transition: opacity .3s; }
+    .ct-shred-fx.is-done { opacity: 0; }
+    .ct-shred-whole, .ct-shred-strips { position: absolute; inset: 14px; pointer-events: none; z-index: 2; }
+    .ct-shred-strips { clip-path: polygon(-60% calc(100% + 14px), 160% calc(100% + 14px), 160% 400%, -60% 400%); }
+    .ct-shred-whole { overflow: hidden; }
+    .ct-shred-whole > .ct-file-paper, .ct-shred-strip > .ct-file-paper { position: absolute; left: 0; top: 0; width: 100%; }
+    .ct-shred-whole > .ct-file-paper { animation: shredFeed var(--feed) cubic-bezier(.5, 0, .9, 1) var(--wait) both; }
+    .ct-shred-strip { position: absolute; inset: 0; animation: shredFeed var(--feed) cubic-bezier(.5, 0, .9, 1) var(--wait) both; }
+    .ct-shred-strip > .ct-file-paper { animation: shredCurl var(--feed) ease-in var(--wait) both; transform-origin: 50% 0; }
+    @keyframes shredFeed { to { transform: translateY(105%); } }
+    @keyframes shredCurl { 0%, 25% { transform: none; } to { transform: translateX(var(--dx)) rotate(var(--rot)); opacity: .0; } }
+    @keyframes fadeOut { to { opacity: 0; } }
+    .ct-file.is-gone { opacity: 0; }
     /* his loan slip: paper, like the license */
     .ct-slip { position: fixed; z-index: 30; width: 300px; background: #efe6cf; color: #2a2418; padding: 16px 18px 12px; box-shadow: 0 12px 30px #000a; transform: rotate(-1deg); }
     .ct-slip[hidden] { display: none; }
-    .ct-slip::before { content: ""; position: absolute; top: -10px; left: 50%; width: 60px; height: 20px; margin-left: -30px; background: #d9c99a; opacity: .85; transform: rotate(2deg); }
     .ct-slip::after { content: ""; position: absolute; left: var(--tail, 40px); bottom: -9px; border: 10px solid transparent; border-bottom: 0; border-top-color: #efe6cf; }
     .ct-slip.is-below::after { bottom: auto; top: -9px; border-top: 0; border-bottom: 10px solid #efe6cf; }
     .ct-slip-head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px dashed #b9ab86; margin-bottom: 10px; }
@@ -918,6 +1001,8 @@
     </div>
     <!-- The shift, its clock and the money are what matter most, so they take the center; the
          order (or quota) shows as tickets above the floor. -->
+    <!-- In the tutorial: which lesson, and a way out the whole time (decision 95). -->
+    <div class="ct-lesson" id="lessonBar" hidden><span id="lessonOf"></span><button class="ct-btn" id="skipTutorial">Skip Tutorial<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
     <div class="ct-cash"><span class="ct-cash-label" id="levelName">Level</span><span class="ct-cash-value ct-clock-value" id="clock">0:00</span><span class="ct-cash-label"><span id="laborLabel">labor</span> <span id="labor">$0</span></span></div>
   </header>
 
@@ -941,7 +1026,7 @@
             <div class="ct-btns">
               <button class="ct-btn is-gold" id="resumeBtn">Resume</button>
               <button class="ct-btn" id="restartBtn">Restart shift</button>
-              <button class="ct-btn" id="menuBtn">Levels</button>
+              <button class="ct-btn" id="menuBtn" data-word="mainMenu">Main Menu</button>
             </div>
           </div>
         </div>
@@ -986,7 +1071,7 @@
         <div class="ct-access" id="access" hidden></div>
         <div class="ct-small" id="backendNote"></div>
       </div>
-      <div class="ct-levels" id="levels"></div>
+      <div class="ct-menu" id="menuCards"></div>
     </div>
   </div>
 
@@ -1047,7 +1132,16 @@
       <div class="ct-title is-danger">Out of business</div>
       <p class="ct-end-note" id="gameoverWhy"></p>
       <div class="ct-gameover-stats" id="gameoverStats"></div>
-      <div class="ct-btns"><button class="ct-btn is-gold" id="gameoverNew">New run</button><button class="ct-btn" id="gameoverMenu">Levels</button></div>
+      <div class="ct-btns"><button class="ct-btn is-gold" id="gameoverNew" data-word="newRun">New Run</button><button class="ct-btn" id="gameoverMenu" data-word="mainMenu">Main Menu</button></div>
+    </div>
+  </div>
+
+  <!-- Load: every saved run as a file in a drawer, newest first (decision 95). Delete shreds it. -->
+  <div class="ct-overlay is-hidden" id="loadScreen">
+    <div class="ct-cabinet">
+      <div class="ct-cabinet-head"><div class="ct-cabinet-label">Businesses on file</div><span>Newest first. Each run saves itself.</span>
+        <button class="ct-btn" id="loadBack"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span data-word="mainMenu">Main Menu</span></button></div>
+      <div class="ct-drawer" id="drawer"></div>
     </div>
   </div>
 
@@ -1056,9 +1150,14 @@
     <div class="ct-card-big ct-board">
       <div class="ct-board-head">
         <div class="ct-board-name"><div class="ct-board-biz" id="boardBiz"></div><div class="ct-title" id="boardTitle">Quarter 1</div><div class="ct-board-shifts" id="boardShifts"></div><div class="ct-board-last" id="boardLast" hidden></div></div>
-        <div class="ct-board-money"><span class="ct-cash-label" data-word="funds">Funds</span><span class="ct-cash-value ct-gain" id="bizMoney"></span><span class="ct-crew-cost" id="bizCrewCost"></span><span class="ct-owed" id="bizOwed" hidden></span></div>
+        <div class="ct-board-money">
+          <!-- The lender's own spot, always there (decision 100, Mike's pick B): his face and Borrow open
+               his slip; what you owe him sits under him (Mike: "have the red text go below the guy"). -->
+          <div class="ct-lender-col"><button type="button" class="ct-lender-spot" data-lender id="lenderSpot"><img src="favicon.svg" alt=""><span data-word="borrow">Borrow</span></button><span class="ct-owed" id="bizOwed" hidden></span></div>
+          <div class="ct-funds-col"><span class="ct-cash-label" data-word="funds">Funds</span><span class="ct-cash-value ct-gain" id="bizMoney"></span><span class="ct-crew-cost" id="bizCrewCost"></span></div>
+        </div>
         <div class="ct-board-rep"><div class="ct-rep" id="bizRep"></div></div>
-        <button class="ct-btn" id="boardMenuBtn">Levels</button>
+        <button class="ct-btn" id="boardMenuBtn" data-word="mainMenu">Main Menu</button>
       </div>
       <div class="ct-board-top">
         <div class="ct-board-sec ct-board-top-sec">Contracts this quarter <span class="ct-miss-line" id="missLine"></span></div><div class="ct-offers" id="offers"></div>

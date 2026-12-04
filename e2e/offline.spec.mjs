@@ -13,7 +13,7 @@ test("with every outside file blocked, the stand-ins load the whole game", async
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${baseURL}/?llm=openrouter`);
-  await expect(page.locator('[data-level="3"]')).toBeVisible();
+  await expect(page.locator('[data-menu="tutorial"]')).toBeVisible();
   expect(await page.evaluate(async () => typeof (await import("acorn")).parse)).toBe("function");
   expect(await page.evaluate(() => !!customElements.get("openrouter-key"))).toBe(true);
   expect(outside).toEqual([]);

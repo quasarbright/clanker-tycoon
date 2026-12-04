@@ -8,7 +8,7 @@ async function toPlan(page, { buy = [] } = {}) {
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto("/");
   await page.evaluate(() => ct.license("Clank & Sons", "Mike"));
-  await page.click('[data-level="7"]');
+  await page.evaluate(() => ct.goLevel(7));
   await page.evaluate((buy) => { ct.biz.money = 900; for (const id of buy) ct.buy(id); ct.renderBoard(); }, buy);
   const [small] = await page.locator("[data-contract]").evaluateAll((els) => els.map((e) => e.dataset.contract));
   await page.click(`[data-contract="${small}"]`);
@@ -109,7 +109,7 @@ test("the editor is only before a shift: no Edit floor once it runs, nor on the 
   await page.evaluate(() => ct.begin());
   await expect(page.locator("#editFloorBtn")).toBeHidden();
   await page.goto("/");
-  await page.click('[data-level="5"]');
+  await page.evaluate(() => ct.goLevel(5));
   await expect(page.locator("#goBtn")).toBeVisible();
   await expect(page.locator("#floorEdit")).toBeHidden();
 });
@@ -117,7 +117,7 @@ test("the editor is only before a shift: no Edit floor once it runs, nor on the 
 test("the assembler: bought, placed, a crates contract on the board, and Assembly to train", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => ct.license("Clank & Sons", "Mike"));
-  await page.click('[data-level="7"]');
+  await page.evaluate(() => ct.goLevel(7));
   // Quarter 5: the assembler and crates arrive (decision 94).
   await page.evaluate(() => { ct.biz.quarters = 4; ct.biz.crew = ["blip", "pip"]; ct.biz.money = 900; ct.buy("assembler"); ct.buy("paint"); ct.openBoard(); });
   await expect(page.locator("#offers")).toContainText("Crates");

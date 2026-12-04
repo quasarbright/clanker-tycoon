@@ -47,6 +47,12 @@ What's being built.
   goes in, and one crate (a bigger package holding the three) comes out and ships at the Dock.
   Every crate is that same mix (decision 86). Contracts can ask for crates. It's the first
   step toward lines feeding lines.
+- **A main menu and saves** (decisions 95, 102). Continue, New Run, Load and Tutorial replace level
+  select. The tutorial is levels 1 to 4 (walk, pack, instruct a robot, paint and service); the first
+  New Run plays it with Skip Tutorial. A run starts with just you, no crew. Each run is a save named
+  by its business and your name from the license ("Clank & Sons · Mike"; Mike, 2026-11-18: "the
+  company name and your name is the name of the save"), saved by itself, in localStorage for now.
+  Load is a filing cabinet; Delete shreds the file. Built 2026-12-04.
 - **Sound** (decision 97). Footsteps, wheels for Fast robots, pickups and put-downs, each machine,
   a bell for a delivery and a honk for "not ordered", the shift whistle. Made from code
   (`tools/sounds.mjs`), judged on the soundboard (https://claude.ai/artifact/HCwACg6yNcWPWWdFb8rtGH). Waiting
@@ -61,12 +67,6 @@ Agreed direction, not built yet. Roughly in roadmap order.
   editor; Q2 Recruit; Q3 Machines; Q4 Training; Q5 on, the assembler and crates. Locked sections
   are dated shutters, boards 1 and 2 have no side contract, and the lender peeks out beside
   anything out of reach, with a permanent Borrow spot by Funds (decision 100). Approved as mocked (Mike, 2026-11-21).
-- **A main menu and saves** (decision 95). Continue, New run, Load and Tutorial replace level
-  select. The tutorial is levels 1 to 4 (walk, pack, instruct a robot, paint and service); the first
-  New run plays it with a Skip button. A run starts with just you, no crew. Each run is a save named
-  by its business and your name from the license ("Clank & Sons · Mike"; Mike, 2026-11-18: "the
-  company name and your name is the name of the save"), saved automatically at the board and after
-  every shift, in localStorage for now.
 
 - **Teach the pause.** Players need to learn they can pause and fix things. For example, a
   tutorial moment where something goes wrong and the coach says to pause and sort it out.

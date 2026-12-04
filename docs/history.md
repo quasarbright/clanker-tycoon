@@ -270,3 +270,11 @@ they were tuned by looking at spectrograms. To judge them in context there's a s
 a replay of a busy floor, recorded from the real sim, drawn as dots and boxes. Loading the sounds
 from the live game didn't work out: artifact pages can't fetch from other sites, so the soundboard
 keeps its own copy.
+
+## A front door (2026-12-04)
+
+Two weeks after Mike said he was "getting a little tired of this whole level select thing", the game
+got the main menu from decision 95: paper cards, a filing cabinet of saved runs, and a tutorial with
+a way out. Mike's one change to the Load screen was to keep the words plain and put the joke in the
+motion: "have it be delete and keep, but delete shreds." Deleting a run now feeds its file through a
+shredder. The same day the lender got a permanent seat on the Funds card (decisions 100, 101).
