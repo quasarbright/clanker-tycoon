@@ -101,7 +101,12 @@ The full handoff is `docs/personas/handoff/rosa.md`. The durable parts:
 6. **Machines in storage are a placeholder** (the floor editor's storage list draws every stored
    machine as a generic crate chip with its name, `.ct-stored-crate` in `renderFloorEdit`). They
    should use the same machine drawing as the floor (one drawing per thing), so this lands with 1.
-7. Later: the robots-building-robots reveal (product art that changes as the run goes on), a
+7. **The lender's slip has tape on a speech bubble** (Mike, 2026-12-04: "Tape doesn't make sense on
+   a speech bubble"). Fix for the build thread: drop the tape (`.ct-slip::before` in `index.html`)
+   and keep the tail, since the slip is the lender talking. Mike also said the slip isn't needed
+   with the new lender design, so this only matters if it survives. Swept the rest: tape on the
+   shutter notices, the hazard tape on the floor and the box's tape all sit on real surfaces.
+8. Later: the robots-building-robots reveal (product art that changes as the run goes on), a
    worn machine that looks worn, not just a red border.
 
 ## Log
@@ -123,3 +128,5 @@ The full handoff is `docs/personas/handoff/rosa.md`. The durable parts:
   the picked-mock rule; the rest were already there). The brief keeps project state only.
 - 2026-11-25: plugin 0.16.0 renamed the role to Squidward (store id stays `rosa`); this brief moved
   from `docs/personas/rosa.md` to `docs/personas/squidward.md`.
+- 2026-12-04: Mike's tape-on-a-speech-bubble comment recorded in the store (example and lesson
+  `art-20261204-decorations-make-physical-sense`); swept Clanker's art, only the slip breaks it.
