@@ -275,7 +275,8 @@ function fileHTML(run, asking) {
     : `<dl class="ct-file-rows"><dt>Quarter</dt><dd>${f.quarter}</dd><dt>${WORDS.funds}</dt><dd class="is-money">$${f.funds.toLocaleString("en-US")}</dd>
        <dt>Reputation</dt><dd>${piesHTML(f.rep)}</dd><dt>Last saved</dt><dd>${savedAgo(run.savedAt)}</dd></dl>
        <div class="ct-file-btns"><button class="ct-btn is-gold" data-go>Continue</button><button class="ct-btn ct-file-trash" data-trash aria-label="Delete" data-tooltip="Delete">${TRASH}</button></div>`;
-  return `<div class="ct-file-tab">${name} · ${owner}</div><div class="ct-file-folder"><div class="ct-file-paper">
+  // Only the business name shortens on the tab; the owner always shows (Pam).
+  return `<div class="ct-file-tab"><span class="n">${name}</span><span class="o">&nbsp;· ${owner}</span></div><div class="ct-file-folder"><div class="ct-file-paper">
     ${asking ? "" : ""}<div class="ct-file-name">${name}</div><div class="ct-file-owner">${owner}</div>${body}</div></div>`;
 }
 let asking = null; // the run whose Delete is being confirmed

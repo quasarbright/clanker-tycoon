@@ -93,6 +93,13 @@ test("Load lists every run; the trash asks Delete or Keep, and Delete shreds the
   await page.click('[data-menu="load"]');
   await expect(page.locator("#loadScreen")).toBeVisible();
   await expect(page.locator(".ct-file-name")).toHaveText(["Rivet Brothers", "Tinplate Goods", "Clank & Sons"]); // newest first
+  // A long business name shortens on the folder tab, but the owner always shows (Pam).
+  await page.evaluate(() => { ct.showMenu(); ct.license("Rivet Brothers Manufacturing Company", "Mike"); ct.goLevel(7); ct.showMenu(); ct.openLoad(); });
+  const tab = page.locator(".ct-file").first().locator(".ct-file-tab");
+  const fits = await tab.evaluate((t) => { const r = t.getBoundingClientRect(), o = t.querySelector(".o").getBoundingClientRect(), n = t.querySelector(".n"); return { owner: o.right <= r.right && o.width > 0, cut: n.scrollWidth > n.clientWidth }; });
+  expect(fits).toEqual({ owner: true, cut: true });
+  await expect(tab.locator(".o")).toHaveText("\u00a0· Mike");
+  await page.evaluate(() => { const r = ct.listRuns()[0]; localStorage.setItem("clanker-tycoon:runs", JSON.stringify(Object.fromEntries(ct.listRuns().slice(1).map((x) => [x.id, x])))); ct.openLoad(); });
   // All files one size, in one row.
   const boxes = await page.locator(".ct-file").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }));
   expect(new Set(boxes.map(String)).size).toBe(1);
