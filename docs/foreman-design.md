@@ -62,10 +62,12 @@ probably the shop item itself, like the dated shutters, rather than a coach).
 ## Open questions (on the review canvas)
 
 1. **Contracts per line** (Mike: without them "lines are basically just one big factory").
-   Mark's pick: every contract is signed for one line, and only boxes shipped at that line's Dock
-   count. The board gives each line its own column of offers (main Small/Large plus side), so a
-   second line doubles what you can take on. The forecast and the recap show each line on its own.
-   Alternative: one shared board where you drag each contract onto a line.
+   Pick (Pam's B, which Mark switched to): every contract is signed for one line, and only boxes
+   shipped at that line's Dock count. The board keeps its shape. Each line has a slot on it, and
+   you drag a contract onto a line's slot. A board offers more contracts the more lines you own, so
+   a second line roughly doubles what you can take on. The forecast and the recap show each line on
+   its own. Alternative (Mark's first pick): a row of offers per line. Pam turned it down because it
+   pushes the shop off a page that must never scroll, and it grows with every line.
 2. **Moving between lines.** Mark's pick: you're one more body on the floor and walk between lines
    through an aisle, a few seconds' walk, and the zoom is only a view. Talking never depends on where
    you stand (you can talk to one robot at a time, wherever you are). Alternative: you're stationed
