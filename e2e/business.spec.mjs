@@ -917,3 +917,28 @@ test("the chat header fits: the name never wraps and Take off shift stays inside
     }
   }
 });
+
+test("a long conversation scrolls inside the chat and never squashes the crew list (Mike)", async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [2560, 1300]]) {
+    await page.setViewportSize({ width, height });
+    await openBoard(page, LONG, ["gary", "blip"]);
+    await pickSide(page);
+    await page.click("#boardGo");
+    await page.evaluate(() => {
+      ct.hire("gary"); ct.hire("blip");
+      const w = ct.game.workers[0];
+      w.log ??= [];
+      for (let i = 0; i < 40; i++) w.log.push({ who: i % 2 ? "them" : "you", text: `Line ${i}: if there are no boxes, still check for the other stuff, and keep the box and pack checks going.`, kind: "" });
+    });
+    await page.click('#crew [data-open="blip"]');
+    await page.click('#crew [data-open="gary"]');
+    await expect.poll(() => page.evaluate(() => document.querySelectorAll("#chat .ct-msg").length)).toBeGreaterThanOrEqual(40);
+    const m = await page.evaluate(() => {
+      const crew = document.querySelector("#crew").getBoundingClientRect();
+      const rows = [...document.querySelectorAll("#crew .ct-convo")].map((r) => r.getBoundingClientRect());
+      const log = document.querySelector("#chat .ct-log");
+      return { rowsShow: rows.every((r) => r.bottom <= crew.bottom + 0.5), logScrolls: log.scrollHeight > log.clientHeight, pageScrolls: document.documentElement.scrollHeight > innerHeight };
+    });
+    expect(m, `at ${width}`).toEqual({ rowsShow: true, logScrolls: true, pageScrolls: false });
+  }
+});

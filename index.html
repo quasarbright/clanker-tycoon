@@ -852,8 +852,10 @@
     /* desktop: the sidebar is a full-height column; the open chat takes whatever the list leaves */
     @media (min-width: 901px) {
       .ct-side { position: sticky; top: 8px; height: calc(100dvh - 104px); min-height: 420px; }
-      .ct-crew { flex: 0 1 auto; max-height: 55%; overflow-y: auto; }
-      .ct-chat { flex: 1 1 auto; min-height: 0; }
+      /* The list keeps its size (scrolling past 55%); a long conversation scrolls inside the chat
+         and never squashes the list (Mike, 2026-12-04: "the crew is cut off when there is a long convo"). */
+      .ct-crew { flex: 0 0 auto; max-height: 55%; overflow-y: auto; }
+      .ct-chat { flex: 1 1 0; min-height: 0; }
       .ct-chat .ct-log { flex: 1 1 auto; min-height: 0; max-height: none; }
     }
     /* what a robot's skills and attributes look like (looks.js): the same placement on the floor
