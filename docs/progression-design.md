@@ -81,7 +81,8 @@ C ships. A mistake upstream starves the line downstream.
 **Foremen (not built).** Past two lines, you can't keep up talking to every robot, so you promote
 one to run a line. You brief the foreman; the foreman writes their crew's instructions, which you
 can read on each robot's card. When something breaks, you trace it to what the foreman said and
-correct the foreman. Same game, one more robot between your words and the work.
+correct the foreman. Same game, one more robot between your words and the work. Being designed in
+[foreman-design.md](foreman-design.md) (decision 104), with a drop-in link to playtest scale.
 
 ![A foreman shift](mocks/progression/10-foreman-shift.svg)
 

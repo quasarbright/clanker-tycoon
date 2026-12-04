@@ -1620,3 +1620,15 @@ Money check: $150 into quarter 2, about $180 to $220 into quarter 3. That covers
 machine, a painter and two shifts of a crew of three.
 **Replaces:** decision 96's board 1 (24/$90, 33/$150), and the old board 2 (red 54/$230, 99/$450),
 which drops out. Decision 99 (one solo quarter) and decision 94's unlock schedule stay.
+
+### 104. Foremen are next, with a drop-in link to playtest scale (2026-12-04)
+
+**Context:** Mike playtested quarters 1 to 5 after the ramp (decision 103): "Wow, the core game loop
+is really fun ... you spend a whole shift just, like, fixing bad instructions ... that's actually
+part of the fun because then you, like, barely make a contract ... I think maybe it's just a matter
+of balance and scale now." He hasn't been able to playtest scale: "I don't really have the patience
+to get to that point."
+**Picked (Mike):** "let's start designing Foreman, and when we eventually build it, I want that
+drop-in link." Foremen get designed next, in `docs/foreman-design.md` (Mark's proposal; three
+questions open). A `?dropin=<name>` link that starts a run at a later quarter with money, crew,
+machines and instructions in place is built together with foremen.

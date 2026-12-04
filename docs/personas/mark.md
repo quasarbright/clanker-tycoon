@@ -219,6 +219,9 @@ don't model loans, so this comes from the rules, not from a run.
 
 ## Log
 
+- 2026-12-04: Mike loves the core loop after the ramp; foremen are next (decision 104). My proposal
+  is in `docs/foreman-design.md`: foreman writes crew instructions from your briefing, handles desk
+  visits inside it, escalates the rest; second line as a tabbed floor; Foreman is a trained skill.
 - 2026-12-04: ramp built (b7d1b4b). Board 3 is loose as meant (only an unserviced paint machine
   misses). Board 4's 75 red needs the floor swapped or a second hauler. Board 5's 22 blue misses with
   every crew tried, which is fine for a Large stretch. No changes.

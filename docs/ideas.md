@@ -116,11 +116,13 @@ Agreed direction, not built yet. Roughly in roadmap order.
   Line C ships. A mistake upstream starves the line downstream.
 - **Routing by talking.** Anything flexible about routing (shared supplies, overflow, which source a
   line pulls from) is told to a foreman in words, never drawn.
-- **Foremen.** A robot you promote to run a line writes its crew's instructions from your briefing.
+- **Foremen** (being designed: `docs/foreman-design.md`, decision 104). A robot you promote to run a line writes its crew's instructions from your briefing.
   You debug by opening a robot, reading what its foreman told it, and correcting the foreman. Scale
   forces it (you can only talk to one robot at a time), not a rule.
 - **Foremen's standing instructions.** How a foreman manages ("tell me early when a deadline's at
   risk"). Your corrections can become new lines, so a mistake doesn't come back.
+- **A drop-in link** (decision 104). `?dropin=<name>` starts a run at a later quarter with money,
+  crew, machines and instructions in place, so Mike can playtest scale. Built with foremen.
 - **Experience.** Shifts worked, shown on the card (issue #4).
 
 ## Maybe

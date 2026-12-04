@@ -278,3 +278,14 @@ got the main menu from decision 95: paper cards, a filing cabinet of saved runs,
 a way out. Mike's one change to the Load screen was to keep the words plain and put the joke in the
 motion: "have it be delete and keep, but delete shreds." Deleting a run now feeds its file through a
 shredder. The same day the lender got a permanent seat on the Funds card (decisions 100, 101).
+
+## The loop is fun (2026-12-04)
+
+After the solo quarter shrank to three boxes and the quarters started ramping from loose to tight
+(decision 103), Mike played a run for the first time in a while: "Wow, the core game loop is really
+fun. You end up telling your guy to do something, but then you get a new type of contract, so you
+need to just tell him just a little bit to change his instructions. And over time, you get better at
+giving good instructions." Even a shift spent fixing a confused robot's instructions was "part of
+the fun because then you, like, barely make a contract." His next question was about scale, so
+foremen went on the drawing board, with a drop-in link so he can play a big factory without the
+grind of getting there (decision 104).

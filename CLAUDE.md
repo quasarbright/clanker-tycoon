@@ -9,7 +9,7 @@ Keep the historical record too (Mike may make a "coding adventure" video about t
   says what it replaces.
 - `docs/history.md`: add to the dated story when the project turns (a pivot, a notable bug, an
   experiment), with Mike's own words where they mattered.
-- `docs/worker-agent-design.md` (and any future design docs): keep the current design and its
+- `docs/worker-agent-design.md`, `docs/foreman-design.md` (and any future design docs): keep the current design and its
   status (agreed / built) accurate. The
 workspace `~/GitHub/CLAUDE.md` and `DESIGN.md` still apply on top of this.
 
