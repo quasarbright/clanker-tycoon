@@ -43,9 +43,10 @@ contract needs it: Quarter 1 contracts, reputation and the floor editor (the Sup
 what makes the first Large); Quarter 2 Recruit (board 2's Large needs a second hauler); Quarter 3
 Machines (the first painted contract needs a paint machine); Quarter 4 Training; Quarter 5 on, the
 assembler and crate contracts. Locked sections are closed shutters with a date ("Hiring hall opens
-Quarter 2"). Boards 1 and 2 have no side contract, since you can't paint yet. The lender appears
-the first time something in the shop is out of reach, counting the funds left after crew pay for
-the contracts you've picked, and stays after that.
+Quarter 2"). Boards 1 and 2 have no side contract, since you can't paint yet. The lender peeks
+out beside anything in the shop that's out of reach (counting the funds left after crew pay for the
+contracts you've picked), and always has a Borrow spot by Funds, so you can borrow even when you
+can afford everything (decision 100).
 
 **Starting a run** (decision 95). The game opens on a menu: Continue, New run, Load, Tutorial.
 The tutorial teaches walking, packing, instructing a robot and painting; the first New run plays it

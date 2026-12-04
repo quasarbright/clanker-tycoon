@@ -59,8 +59,8 @@ Agreed direction, not built yet. Roughly in roadmap order.
 
 - **The board opens a section at a time** (decision 94). Q1 contracts, reputation and the floor
   editor; Q2 Recruit; Q3 Machines; Q4 Training; Q5 on, the assembler and crates. Locked sections
-  are dated shutters, boards 1 and 2 have no side contract, and the lender appears the first time
-  something is out of reach. Approved as mocked (Mike, 2026-11-21).
+  are dated shutters, boards 1 and 2 have no side contract, and the lender peeks out beside
+  anything out of reach, with a permanent Borrow spot by Funds (decision 100). Approved as mocked (Mike, 2026-11-21).
 - **A main menu and saves** (decision 95). Continue, New run, Load and Tutorial replace level
   select. The tutorial is levels 1 to 4 (walk, pack, instruct a robot, paint and service); the first
   New run plays it with a Skip button. A run starts with just you, no crew. Each run is a save named

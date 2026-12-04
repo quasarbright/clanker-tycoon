@@ -1538,3 +1538,22 @@ are both sized for one person.
 page (2026-11-25, comment "this"). Decision 94's schedule and board 2's numbers stay as they are.
 **Closes:** decision 95's open question about a second solo quarter.
 
+### 100. The lender peeks beside what you can't afford, and always sits by Funds (2026-12-04)
+
+**Question:** where the lender lives on the quarter board once the board opens a section at a time
+(decision 94).
+**Options (review page):** A, Mark's recommendation: a lender's card on the board from the first
+time something is out of reach, staying after that. B: no card; he only peeks out beside a
+grayed-out button you can't afford, and clicking him opens his loan slip.
+**Picked:** B, with a change (Mike, 2026-12-04): "think of some other place he can always be for if
+you want a loan when you can afford everything." So borrowing always keeps a way in, even when
+nothing is out of reach.
+**The permanent spot (Mark):** beside Funds on the board. A loan changes your funds, and the
+"Owe the lender $N · 10% of every contract" line already sits there. A small lender's face with
+"Borrow" next to the Funds figure opens the same loan slip as the peek. It's there from quarter 1:
+the peek beside an unaffordable button is still how he introduces himself, loud and at the moment
+a loan means something, and the Funds spot is the quiet way back to him. Loans stay a board thing:
+nothing on the floor during a shift. Look and wording are Pam's.
+**Replaces:** decision 94's "once he's shown up, he stays on the board" (no card now), and the
+code comment "the lender has no spot on the board".
+

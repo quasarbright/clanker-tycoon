@@ -227,7 +227,8 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
   the first lesson is swapping Supply and Pack (decision 88).
 - **The board opens a section at a time** (decision 94): each shop section opens the quarter its
   first contract needs it (Q1 contracts and the floor editor, Q2 Recruit, Q3 Machines, Q4 Training,
-  Q5 the assembler). The lender shows up the first time something is out of reach.
+  Q5 the assembler). The lender peeks out beside anything you can't afford, and always
+  has a Borrow spot by Funds, so you can borrow even when you can afford everything (decision 100).
 - **No guidance in a run** (Mike, 2026-11-21: "in the real game when we're not doing a tutorial,
   we will have no guidance. It will just be straight into contracts"). Teaching lives in the
   Tutorial; a run starts with just you on the floor (decision 95).
