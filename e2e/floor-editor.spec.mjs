@@ -143,7 +143,11 @@ test("before Start, drag a station straight on the floor with no editor open: Su
   const supply = page.locator('.ct-st[data-key="SUPPLY"]');
   await supply.hover();
   await expect(supply.locator(".ct-quick-handle")).toBeVisible();
-  await expect(supply).toHaveAttribute("data-tooltip", "Drag to move");
+  await expect(supply.locator(".ct-move-tip")).toBeVisible();
+  // The handle sits above the card's edge, clear of the station's name (Pam).
+  const [hb, lb] = await Promise.all([supply.locator(".ct-quick-handle").boundingBox(), supply.locator(".ct-st-label").boundingBox()]);
+  expect(hb.y + hb.height).toBeLessThanOrEqual(lb.y);
+  await expect(supply.locator(".ct-move-tip")).toHaveText("Drag to move");
   expect(await supply.evaluate((el) => getComputedStyle(el).borderColor)).toBe(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--accent").trim()).then((hex) => {
     const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`;
   }));
@@ -180,7 +184,7 @@ test("mid-shift a station shows nothing to drag and doesn't move", async ({ page
   const supply = page.locator('.ct-st[data-key="SUPPLY"]');
   await supply.hover();
   await expect(supply.locator(".ct-quick-handle")).toHaveCount(0);
-  await expect(supply).not.toHaveAttribute("data-tooltip", "Drag to move");
+  await expect(supply.locator(".ct-move-tip")).toHaveCount(0);
   await expect(page.locator(".ct-swap-hint")).toHaveCount(0);
   await dragTo(page, supply, page.locator('.ct-st[data-key="PACK"]'));
   await expect(page.locator("body")).not.toHaveClass(/is-editing/);
@@ -199,5 +203,6 @@ test("the Supply and Pack swap hint is quarter 1 only; Drag to move stays every 
   const supply = page.locator('.ct-st[data-key="SUPPLY"]');
   await supply.hover();
   await expect(supply.locator(".ct-quick-handle")).toBeVisible();
-  await expect(supply).toHaveAttribute("data-tooltip", "Drag to move");
+  await expect(supply.locator(".ct-move-tip")).toBeVisible();
+  await expect(supply.locator(".ct-move-tip")).toHaveText("Drag to move");
 });

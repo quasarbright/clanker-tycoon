@@ -1723,10 +1723,11 @@ function markMovable() {
   for (const [key, el] of Object.entries(ui.stations ?? {})) {
     const movable = on && biz.floor.at[key] != null;
     el.classList.toggle("is-quick", movable);
-    el.querySelector(".ct-quick-handle")?.remove();
+    el.querySelectorAll(".ct-quick-handle, .ct-move-tip").forEach((x) => x.remove());
     if (movable) {
-      el.insertAdjacentHTML("beforeend", `<span class="ct-handle ct-quick-handle">${ICON_MOVE}</span>`);
-      el.dataset.tooltip = "Drag to move";
+      // The tip sits above the handle, so it's drawn here rather than as a tooltip, which would cover it.
+      el.insertAdjacentHTML("beforeend", `<span class="ct-handle ct-quick-handle">${ICON_MOVE}</span><span class="ct-move-tip">Drag to move</span>`);
+      delete el.dataset.tooltip;
     } else if (key === "SUPPLY") el.dataset.tooltip = "Raw widgets. Take as many as you like; it never runs out.";
     else delete el.dataset.tooltip;
   }

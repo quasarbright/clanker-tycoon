@@ -135,17 +135,19 @@
     body.is-editing .ct-st.is-movable:hover { border-color: var(--accent); }
     body.is-editing .ct-st.is-lifted { opacity: .3; }
     body.is-editing .ct-st.is-lifted > * { visibility: hidden; } /* its slot may show "X goes here" (Pam) */
-    .ct-handle { position: absolute; left: 50%; top: 0; translate: -50% -55%; width: 24px; height: 24px; border-radius: 99px; display: grid; place-items: center; background: #102846; border: 2px solid #dfe9f7; color: #dfe9f7; pointer-events: none; }
+    .ct-handle { position: absolute; left: 50%; top: 0; translate: -50% calc(-100% + 3px); /* sits on the edge, clear of the name (Pam) */ width: 24px; height: 24px; border-radius: 99px; display: grid; place-items: center; background: #102846; border: 2px solid #dfe9f7; color: #dfe9f7; pointer-events: none; }
     .ct-handle svg { width: 14px; height: 14px; display: block; }
     .ct-st.is-anchor .ct-handle, .ct-desk .ct-handle { left: auto; right: 0; translate: 45% -45%; border-style: solid; }
     #editFloorBtn { display: inline-flex; align-items: center; gap: 8px; }
     #editFloorBtn .ct-btn-icon { width: 18px; height: 18px; flex: none; }
     /* Before Start, a movable station shows it moves (Mike, 2026-12-04): the editor's handle, in gold,
        and a gold outline when you point at it. Mid-shift none of this is drawn. */
-    .ct-quick-handle { display: none; }
+    .ct-quick-handle, .ct-move-tip { display: none; }
     body.can-move .ct-st.is-quick { cursor: grab; touch-action: none; user-select: none; }
     body.can-move .ct-st.is-quick:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
     body.can-move .ct-st.is-quick:hover .ct-quick-handle { display: grid; background: var(--accent); border-color: var(--accent); color: #17140a; }
+    .ct-move-tip { display: none; position: absolute; left: 50%; top: 0; translate: -50% calc(-100% - 30px); white-space: nowrap; padding: 5px 10px; border-radius: 8px; background: #101317; border: 1px solid var(--border); color: var(--text); font: 600 .85rem var(--font-ui); pointer-events: none; z-index: 3; }
+    body.can-move .ct-st.is-quick:hover .ct-move-tip { display: block; }
     .ct-swap-hint { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
     .ct-swap-hint svg { position: absolute; inset: 0; width: 100%; height: 100%; }
     .ct-swap-hint line { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 9 7; vector-effect: non-scaling-stroke; opacity: .8; }
