@@ -304,7 +304,7 @@ $("#loadBack").addEventListener("click", () => showMenu());
 
 // Delete shreds the file: a shredder slides under it, the paper feeds down into it and comes out
 // below in strips that curl away; then the file is gone and the drawer closes the gap.
-const SHRED = { strips: 11, wait: 250, feed: 1300, close: 350 };
+const SHRED = { strips: 20, wait: 250, feed: 1300, close: 350 };
 function shred(el, run) {
   if (el.classList.contains("is-shredding")) return;
   asking = null;
@@ -319,20 +319,29 @@ function shred(el, run) {
   whole.append(copy());
   const strips = document.createElement("div");
   strips.className = "ct-shred-strips";
+  // Each strip is its own shred of paper (Mike, 2026-12-04: "actual independent shreds of paper",
+  // "not be so parallel", "thinner"): the clip sits on the strip's own paper, so it can lean, sway
+  // and drift without being cut to a column, and each one comes out at its own speed.
+  const jitter = (i, k) => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x) - 0.5; }; // -0.5..0.5, fixed per strip
   for (let i = 0; i < SHRED.strips; i++) {
     const s = document.createElement("div"), w = 100 / SHRED.strips;
     s.className = "ct-shred-strip";
-    s.style.clipPath = `inset(0 ${100 - (i + 1) * w + 0.4}% 0 ${i * w + 0.4}%)`;
     const c = copy();
+    c.style.clipPath = `inset(0 ${100 - (i + 1) * w + 0.25}% 0 ${i * w + 0.25}%)`;
+    c.style.transformOrigin = `${(i + 0.5) * w}% 0`;
     const side = i - (SHRED.strips - 1) / 2;
-    c.style.setProperty("--dx", `${side * 7 + (i % 2 ? 6 : -6)}px`);
-    c.style.setProperty("--rot", `${side * 2.2 + (i % 3 - 1) * 4}deg`);
+    c.style.setProperty("--dx", `${side * 4 + jitter(i, 1) * 26}px`);
+    c.style.setProperty("--rot", `${side * 1.4 + jitter(i, 2) * 22}deg`);
+    c.style.setProperty("--sway", `${jitter(i, 3) * 18}px`);
+    c.style.setProperty("--drop", `${20 + (jitter(i, 4) + 0.5) * 40}px`);
+    s.style.setProperty("--wait", `${SHRED.wait + (jitter(i, 5) + 0.5) * 160}ms`);
+    s.style.setProperty("--feed", `${SHRED.feed * (1 + jitter(i, 6) * 0.25)}ms`);
     s.append(c);
     strips.append(s);
   }
   const shredder = document.createElement("div");
   shredder.className = "ct-shredder";
-  for (const x of [whole, strips]) { x.style.setProperty("--wait", `${SHRED.wait}ms`); x.style.setProperty("--feed", `${SHRED.feed}ms`); }
+  for (const x of [whole]) { x.style.setProperty("--wait", `${SHRED.wait}ms`); x.style.setProperty("--feed", `${SHRED.feed}ms`); }
   // Drawn over the page, so the strips can fall past the drawer's edge.
   const fx = document.createElement("div"), r = folder.getBoundingClientRect();
   fx.className = "ct-shred-fx";
@@ -345,7 +354,7 @@ function shred(el, run) {
     el.classList.add("is-gone");
     fx.classList.add("is-done");
     setTimeout(() => { fx.remove(); renderLoad(); }, SHRED.close);
-  }, SHRED.wait + SHRED.feed);
+  }, SHRED.wait + SHRED.feed * 1.2);
 }
 
 /** Open level `n` straight away (tests, ?level=n): the business's level opens its board. */

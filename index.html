@@ -590,7 +590,11 @@
     .ct-shred-strip { position: absolute; inset: 0; animation: shredFeed var(--feed) cubic-bezier(.5, 0, .9, 1) var(--wait) both; }
     .ct-shred-strip > .ct-file-paper { animation: shredCurl var(--feed) ease-in var(--wait) both; transform-origin: 50% 0; }
     @keyframes shredFeed { to { transform: translateY(105%); } }
-    @keyframes shredCurl { 0%, 25% { transform: none; } to { transform: translateX(var(--dx)) rotate(var(--rot)); opacity: .0; } }
+    /* each shred leans, sways one way then the other, and drifts off at its own angle */
+    @keyframes shredCurl { 0%, 22% { transform: none; }
+      45% { transform: translateX(var(--sway)) rotate(calc(var(--rot) * .35)) skewX(calc(var(--rot) * .3)); }
+      70% { transform: translateX(calc(var(--sway) * -.6)) translateY(calc(var(--drop) * .4)) rotate(calc(var(--rot) * .7)) skewX(calc(var(--rot) * -.2)); opacity: 1; }
+      to { transform: translateX(var(--dx)) translateY(var(--drop)) rotate(var(--rot)); opacity: 0; } }
     @keyframes fadeOut { to { opacity: 0; } }
     .ct-file.is-gone { opacity: 0; }
     /* his loan slip: paper, like the license */

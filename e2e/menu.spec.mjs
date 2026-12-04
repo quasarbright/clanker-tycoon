@@ -110,7 +110,15 @@ test("Load lists every run; the trash asks Delete or Keep, and Delete shreds the
   await tin.locator("[data-trash]").click();
   await tin.locator("[data-del]").click();
   await expect(page.locator(".ct-shred-fx .ct-shredder")).toHaveCount(1);
-  await expect(page.locator(".ct-shred-fx .ct-shred-strip")).toHaveCount(11);
+  await expect(page.locator(".ct-shred-fx .ct-shred-strip")).toHaveCount(20);
+  // Thin, independent shreds (Mike): each strip's own paper is clipped, so it can lean and sway
+  // without being cut to a column, and each comes out at its own time, speed and angle.
+  const shreds = await page.locator(".ct-shred-fx .ct-shred-strip").evaluateAll((els) => els.map((s) => {
+    const p = s.firstElementChild;
+    return { stripClip: s.style.clipPath, paperClip: !!p.style.clipPath, wait: s.style.getPropertyValue("--wait"), feed: s.style.getPropertyValue("--feed"), rot: p.style.getPropertyValue("--rot") };
+  }));
+  expect(shreds.every((x) => !x.stripClip && x.paperClip)).toBe(true);
+  for (const k of ["wait", "feed", "rot"]) expect(new Set(shreds.map((x) => x[k])).size).toBeGreaterThan(15);
   await expect(page.locator(".ct-file")).toHaveCount(2, { timeout: 5000 });
   expect(await page.evaluate(() => ct.listRuns().map((r) => r.name))).toEqual(["Rivet Brothers", "Clank & Sons"]);
   // Continue from a file opens that run's board.
