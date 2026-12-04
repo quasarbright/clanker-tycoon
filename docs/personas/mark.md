@@ -219,6 +219,9 @@ don't model loans, so this comes from the rules, not from a run.
 
 ## Log
 
+- 2026-12-04: ramp built (b7d1b4b). Board 3 is loose as meant (only an unserviced paint machine
+  misses). Board 4's 75 red needs the floor swapped or a second hauler. Board 5's 22 blue misses with
+  every crew tried, which is fine for a Large stretch. No changes.
 - 2026-12-04: solo quarter 1 too slow. I offered one shift of 7/10 boxes, and Mike cut it to 3
   boxes with a ramp from loose to tight (decision 103). A miss: openers go well under his pace.
 - 2026-12-04: the Funds spot's look: Mike picked Pam's B (lender leaning on the Funds card,
