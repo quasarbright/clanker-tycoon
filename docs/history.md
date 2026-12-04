@@ -286,6 +286,7 @@ After the solo quarter shrank to three boxes and the quarters started ramping fr
 fun. You end up telling your guy to do something, but then you get a new type of contract, so you
 need to just tell him just a little bit to change his instructions. And over time, you get better at
 giving good instructions." Even a shift spent fixing a confused robot's instructions was "part of
-the fun because then you, like, barely make a contract." His next question was about scale, so
+the fun because then you, like, barely make a contract." (Later he added: "I did not say that switching instructions
+mid-shift is the fun. I said it was fun... It could get annoying.") His next question was about scale, so
 foremen went on the drawing board, with a drop-in link so he can play a big factory without the
 grind of getting there (decision 104).

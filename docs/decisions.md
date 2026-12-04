@@ -1632,3 +1632,29 @@ to get to that point."
 drop-in link." Foremen get designed next, in `docs/foreman-design.md` (Mark's proposal; three
 questions open). A `?dropin=<name>` link that starts a run at a later quarter with money, crew,
 machines and instructions in place is built together with foremen.
+
+### 105. Foremen run their line themselves; two lines side by side (2026-12-04)
+
+**Question:** decision 104's three foreman questions (review canvas, Pam's mocks).
+**Picked (Mike, 2026-12-04):**
+1. **What a foreman does mid-shift: B, not Mark's A.** The foreman watches the line and fixes
+   problems themselves, including ones that aren't stalls, like a worker running in circles. A
+   plain "go fill orders" has to work every time. Mike suggested Sonnet for foremen, or baking the
+   fill-orders strategy into foremen only. We'll try Haiku with a foreman-only prompt first, and a
+   stronger model tier through `src/llm.js` if that isn't enough.
+2. **No custody.** Pam's "Hand back to Doris" is out: "There's no custody thing." You and the foreman
+   can both talk to any robot, and whoever spoke last sets its instructions.
+3. **The second line: B**, both lines side by side with scroll zoom (Pam's pick, which Mark switched
+   to because Mike has turned down tabs twice). Still open: how you move between lines, and
+   whether you're stationed at one.
+4. **Where a foreman comes from: A**, a trained skill. The Foreman skill has to look special (a
+   pulsing color and a hover description). Line 2 opening needs an introduction.
+5. **New: contracts per line.** Contracts get assigned to a line, and only that line can fill them,
+   so more lines means more contracts (maybe a column per line in the contract picker). Mike:
+   without that, "lines are basically just one big factory." Design is open.
+6. Hints: the station-move hint (swap Supply and Pack) shows only in the very first quarter, with
+   no hints after it.
+**Correction (Mike):** "I did not say that switching instructions mid-shift is the fun. I said it was
+fun... It could get annoying." The design doc's "Why now" said otherwise and has been fixed.
+**Replaces:** Mark's A on question 1 (the foreman only answers inside your briefing), and the
+"Hand back" custody idea from Pam's mocks. Design: `docs/foreman-design.md`.

@@ -116,7 +116,7 @@ Agreed direction, not built yet. Roughly in roadmap order.
   Line C ships. A mistake upstream starves the line downstream.
 - **Routing by talking.** Anything flexible about routing (shared supplies, overflow, which source a
   line pulls from) is told to a foreman in words, never drawn.
-- **Foremen** (being designed: `docs/foreman-design.md`, decision 104). A robot you promote to run a line writes its crew's instructions from your briefing.
+- **Foremen** (being designed: `docs/foreman-design.md`, decisions 104, 105; they run their line themselves). A robot you promote to run a line writes its crew's instructions from your briefing.
   You debug by opening a robot, reading what its foreman told it, and correcting the foreman. Scale
   forces it (you can only talk to one robot at a time), not a rule.
 - **Foremen's standing instructions.** How a foreman manages ("tell me early when a deadline's at

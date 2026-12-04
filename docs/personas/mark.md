@@ -219,6 +219,9 @@ don't model loans, so this comes from the rules, not from a run.
 
 ## Log
 
+- 2026-12-04: foreman verdicts (decision 105). Mike took B on Q1: foremen act on their own, so my
+  traceability-first A missed. He also dropped custody, picked side-by-side lines (Pam's B), and
+  asked for per-line contracts. Open: per-line contracts, moving between lines, buying a line.
 - 2026-12-04: Mike loves the core loop after the ramp; foremen are next (decision 104). My proposal
   is in `docs/foreman-design.md`: foreman writes crew instructions from your briefing, handles desk
   visits inside it, escalates the rest; second line as a tabbed floor; Foreman is a trained skill.

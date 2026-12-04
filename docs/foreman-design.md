@@ -1,88 +1,78 @@
 # Foremen and a second line: design
 
-Status: **proposal (Mark, 2026-12-04), three questions waiting on Mike.** Nothing here is built.
-Decision 104 started it. The rest of the long-term shape is in [progression-design.md](progression-design.md).
+Status: **agreed in shape (Mike's verdicts 2026-12-04, decision 105); open questions below; nothing
+built.** Started by decision 104. The rest of the long-term shape is in
+[progression-design.md](progression-design.md).
 
 ## Why now
 
-Mike, after playtesting quarters 1 to 5 (2026-12-04): "You end up telling your guy to do something,
-but then you get a new type of contract, so you need to just tell him just a little bit to change
-his instructions ... you spend a whole shift just, like, fixing bad instructions ... that's actually
-part of the fun because then you, like, barely make a contract." That loop is the game. Foremen have
-to keep it, one level up: you still fix instructions, but now some of them are a foreman's.
+Mike playtested quarters 1 to 5 after the ramp (decision 103) and said the core loop is fun:
+"You end up telling your guy to do something, but then you get a new type of contract, so you need
+to just tell him just a little bit to change his instructions. And over time, you get better at
+giving good instructions." He asked about scale next. Fixing confused instructions for a whole
+shift was fun that time, but it isn't the point and could get annoying (Mike: "I did not say that
+switching instructions mid-shift is the fun. I said it was fun... It could get annoying"). A
+foreman is how you stop doing that for every robot.
 
-## What doesn't change
+## What a foreman is (agreed)
 
-- **Your words are the job.** A line's result traces back to your briefing, through what the
-  foreman wrote. The foreman can change his crew's instructions, never his own briefing. That's the
-  same rule that already applies between you and a worker, moved down one level (decision 43,
-  symmetry).
-- **Everything shows.** The foreman's briefing is on his card, and each crew robot's card says
-  "From Doris:" above the instructions she wrote for it. The compiled program is still never shown.
-- **You never leave the floor.** There's no dashboard. You watch a line, open robots and talk.
-- **Scale forces it, not a rule.** You can talk to one robot at a time. Two lines' worth of robots
-  is more than you can keep up with by hand, so a foreman is the obvious move but never a required one.
+**A foreman runs a line for you.** You brief them in words, and they write each crew robot's
+instructions, watch the line, and fix problems themselves. That includes problems that aren't
+stalls, like a worker running in circles without getting anything done. When something is outside
+your briefing (you didn't say who paints, a contract needs a skill nobody has), they bring it to you.
 
-## The shape (Mark's recommendation)
+**"Go fill orders" works every time.** Mike's bar is that the plainest briefing gives a working
+line. Foremen have the fill-the-orders know-how built in: read the line's contracts, the crew's
+skills and the floor, then give everyone a role that ships. Your briefing adds what you care about
+("Gary packs", "keep Paint serviced", "green first"). First try Haiku with a foreman-only prompt that
+carries that strategy. If it still misses, give foremen a stronger model tier through `src/llm.js`
+(Mike suggested Sonnet). The backend stays swappable either way.
 
-**A second line.** At the board you buy Line 2, a second floor the same size as the first, with its
-own Supply, Pack and Dock. Both lines are on screen side by side, smaller, and you scroll-zoom into
-the one you're working (Pam's B; Mike has turned down tabs twice, so Mark switched from tabs). Both lines ship
-to the same contracts. Lines feeding lines (one paints and boxes, the next makes crates) comes after
-this works.
+**When a foreman wakes up.** They think (a model call) before the shift, to write the crew's
+instructions. During the shift they think when:
+- a crew robot comes to the desk;
+- the line stops moving (the existing nothing-moved check);
+- a robot moves but gets nothing done for a while (no pickups, put-downs or ships);
+- the line falls behind the pace its contracts need.
+Any of these can end in a one-off or new instructions for a crew robot. Those show on the robot's
+card as "From Doris:", and in Doris's chat as a line you can read. Thinking draws on the foreman's
+think budget like anyone's. A "?" over the foreman means they're working on a problem.
 
-**A foreman.** Foreman is a skill you train ($50) on a robot you already have, so a veteran gets
-promoted. The skill costs more than the others because a foreman's mistakes cost a whole line.
-You assign a foreman to a line in scheduling. A foreman doesn't carry anything. They stand at the
-line's own desk (each line has one, like yours).
+**Whoever spoke last sets the instructions.** There's no custody and no hand-back. You and the
+foreman can both talk to any robot on the line, and the latest words are its instructions. The card
+says who they're from ("From you:" or "From Doris:"). Mike: "There's no custody thing."
 
-**Before a shift.** You talk to the foreman exactly as you'd talk to a worker. What you say becomes
-their **briefing**: "Doris, run line 2 on the green contract. Nib hauls, Gary packs." From that,
-the foreman writes each crew robot's instructions in plain English (one model call). Each robot
-compiles them and dry-runs as it does now. When a robot's chip stays red, the foreman revises once.
-If it's still red, the foreman asks you in their chat ("Nib can't paint. Who should?").
+**Your words still set the line.** Only you change a foreman's briefing. The foreman can rewrite
+their crew's instructions, but never their own briefing (decision 43, symmetry). When a line goes
+wrong you open the foreman, read the briefing and what they told each robot, and fix the briefing.
 
-**During a shift.** A crew robot's desk visit goes to their foreman's desk, not yours. When the
-answer is inside your briefing, the foreman gives it, which can be a one-off or a change to that
-robot's instructions, shown on its card. When it isn't, the foreman brings it to you: an unread dot
-on their row and on the line's tab. You can still open any robot and talk to it directly. Your
-words then replace the foreman's on that robot (its card says "From you:"), and the foreman leaves
-it alone until you say "back to Doris".
+**Where a foreman comes from.** Train the Foreman skill ($50) on a robot you have, so a veteran gets
+promoted and the line loses a worker. The Foreman skill has to look special in the shop and on
+the robot: its own color that pulses, and a hover description that says what it does. A foreman
+doesn't carry anything and stands at their line's desk. Wage: their usual wage plus $15 a shift.
 
-**Debugging** works as it does now, one level up. When line 2 is slow, open a robot, read what Doris
-told it, and either fix Doris's briefing ("Gary packs green only") or fix the robot yourself.
+**Two lines, side by side.** Line 2 is a second floor the same size as the first, with its own
+Supply, Pack, Dock and desk. Both lines are on screen at once, smaller, and you scroll to zoom into
+one. No tabs. Mike has turned them down twice.
 
-**Standing instructions** are the briefing. It carries over between quarters like any worker's
-instructions, so your corrections pile up into how that foreman runs things.
+**Opening.** Lines and the Foreman skill open in quarter 6, the quarter after the assembler. Line 2
+gets an introduction the first time it opens (Pam to design how, within "no guidance in a run":
+probably the shop item itself, like the dated shutters, rather than a coach).
 
-**Money.** A foreman's wage is their usual wage plus $15 a shift. Line 2 costs about the price of
-two machines. Numbers come after the build.
+## Open questions (on the review canvas)
 
-**When it opens.** Lines and the Foreman skill open in quarter 6, the quarter after the assembler,
-with the first board whose contracts are too big for one line. Escalating contracts (ideas.md,
-Next) make two lines necessary from there on.
-
-## The three questions for Mike
-
-1. **What a foreman does during a shift.**
-   - **A (recommended):** writes the crew's instructions before the shift, answers desk visits
-     within your briefing, and brings anything else to you. Success traces to your briefing.
-   - B: A, plus they watch the line and rewrite instructions on their own judgment when it stalls.
-     It's livelier, but the foreman's judgment becomes the job instead of your words, and every
-     stall costs model calls.
-   - C: they only write instructions before the shift. Desk visits still come to you, which on two
-     lines is more than you can keep up with.
-2. **How the second line looks.**
-   - A: a second floor of the same size with a tab per line. You watch one line at a time, and the
-     tabs show the other line's progress and any question waiting.
-   - **B (recommended, Pam and Mark):** both lines side by side on one screen, smaller, with scroll
-     zoom into one. Mike has turned down tabs twice ("No tabs. All at once in columns").
-   - C: lines feed lines from the start (line 1's boxes go to line 2 to become crates).
-3. **Where a foreman comes from.**
-   - **A (recommended):** train the Foreman skill on a robot you have. Your best robot gets promoted,
-     and the line loses a worker.
-   - B: recruit foremen only, as a fourth kind of recruit.
-   - C: any robot can be made foreman for free, and their wage jumps.
+1. **Contracts per line** (Mike: without them "lines are basically just one big factory").
+   Mark's pick: every contract is signed for one line, and only boxes shipped at that line's Dock
+   count. The board gives each line its own column of offers (main Small/Large plus side), so a
+   second line doubles what you can take on. The forecast and the recap show each line on its own.
+   Alternative: one shared board where you drag each contract onto a line.
+2. **Moving between lines.** Mark's pick: you're one more body on the floor and walk between lines
+   through an aisle, a few seconds' walk, and the zoom is only a view. Talking never depends on where
+   you stand (you can talk to one robot at a time, wherever you are). Alternative: you're stationed
+   at one line for the shift, chosen in scheduling.
+3. **Buying a line.** Mark's pick: a Lines section in the shop (opens quarter 6) with "Line 2" at
+   about the price of two machines. It arrives with a Supply, Pack and Dock in place and empty slots,
+   and the floor editor opens on it. Look and the introduction are Pam's.
 
 ## The drop-in link (for playtesting scale)
 
@@ -104,10 +94,9 @@ that point." Built together with foremen.
   it are readable with `tools/playlog.mjs`.
 - Mike gets the link list in the project chat each time one is added.
 
-## Open, after the three answers
+## Later
 
 - What a foreman says when your briefing is vague. That's where the comedy is: they take it
   literally, the same way workers do.
-- Whether a line's desk visits should pause anything. Proposed: no, they queue like messages.
 - Lines feeding lines, and routing by talking (ideas.md).
-- More floor (buying slots) versus a new line: proposed that a new line comes first.
+- More floor (buying slots) versus a new line: a new line comes first.

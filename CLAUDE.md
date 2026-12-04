@@ -235,8 +235,15 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
   has a Borrow spot by Funds, so you can borrow even when you can afford everything (decision 100).
 - **No guidance in a run** (Mike, 2026-11-21: "in the real game when we're not doing a tutorial,
   we will have no guidance. It will just be straight into contracts"). Teaching lives in the
-  Tutorial; a run starts with just you on the floor (decision 95).
+  Tutorial; a run starts with just you on the floor (decision 95). The one hint in a run is the
+  station-move hint (swap Supply and Pack), and only in the very first quarter (decision 105).
 - Delegation comes from scale, not rules: you can only talk to one robot at a time.
+- **Foremen run their line** (decision 105; design `docs/foreman-design.md`, not built). You brief a
+  foreman in words; they write the crew's instructions, watch the line and fix problems themselves
+  (stalls, a robot running in circles), and bring you anything outside the briefing. "Go fill
+  orders" must work every time. No custody: you and the foreman can both talk to any robot, and
+  whoever spoke last sets its instructions. Only you change a foreman's briefing. Lines sit side by
+  side with scroll zoom (no tabs), and contracts are signed per line.
 - Runs are endless (Mike: "the contracts get crazier and eventually they'll die"). Growing bigger
   can't mean a new first-class concept per tier: foremen are one, and there's only room for a few.
 - Story and writing wait for the polish phase, once the mechanics are settled.
