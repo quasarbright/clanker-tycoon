@@ -228,7 +228,9 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
   machine waits **In storage** and Edit floor pulses until you place it or "Keep in storage" (Mike).
   You can own two of a machine ("Paint 2"), each with its own wear. Supply moves too but never goes in storage; the Dock
   and your desk are bolted down. The starting floor runs backwards on purpose (Supply by the Dock):
-  the first lesson is swapping Supply and Pack (decision 88).
+  the first lesson is swapping Supply and Pack (decision 88). Before Start you can also drag a station
+  straight on the floor (gold outline, "Drag to move"); only quarter 1 hints to swap Supply and Pack
+  (decision 106).
 - **The board opens a section at a time** (decision 94): each shop section opens the quarter its
   first contract needs it (Q1 contracts and the floor editor, Q2 Recruit, Q3 Machines, Q4 Training,
   Q5 the assembler). The lender peeks out beside anything you can't afford, and always

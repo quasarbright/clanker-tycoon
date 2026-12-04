@@ -128,3 +128,76 @@ test("the assembler: bought, placed, a crates contract on the board, and Assembl
   await page.locator('[data-train-open="pip"]').click();
   await expect(page.locator(".ct-train-menu")).toContainText("Assembly");
 });
+
+// Moving stations straight on the floor (Mike picked Pam's mock on the canvas, 2026-12-04).
+test("before Start, drag a station straight on the floor with no editor open: Supply onto Pack swaps them, crew and instructions kept", async ({ page }) => {
+  const errors = await toPlan(page);
+  await page.evaluate(() => {
+    ct.useFakeLlm(async () => ({ reply: "On it.", instructions: "carry reds", problem: "", program: 'while (needsAny() > 0) { move("SUPPLY"); pickUp("red"); move("PACK"); putDown(); }' }));
+    ct.hire("blip");
+  });
+  await page.evaluate(() => ct.give("blip", "Carry red widgets to Pack."));
+  await expect.poll(() => page.evaluate(() => ct.game.workers.every((w) => w.ast && !w.compiling))).toBe(true);
+  await expect(page.locator("#editFloorBtn svg")).toBeVisible(); // Edit floor carries the move icon
+  // Pointing at a movable station: gold outline, the move handle, "Drag to move".
+  const supply = page.locator('.ct-st[data-key="SUPPLY"]');
+  await supply.hover();
+  await expect(supply.locator(".ct-quick-handle")).toBeVisible();
+  await expect(supply).toHaveAttribute("data-tooltip", "Drag to move");
+  expect(await supply.evaluate((el) => getComputedStyle(el).borderColor)).toBe(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--accent").trim()).then((hex) => {
+    const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`;
+  }));
+  // The Dock and your desk are bolted down: nothing to grab.
+  await page.locator('.ct-st[data-key="DOCK"]').hover();
+  await expect(page.locator('.ct-st[data-key="DOCK"] .ct-quick-handle')).toHaveCount(0);
+  await expect(page.locator('.ct-st[data-key="DOCK"]')).not.toHaveClass(/is-quick/);
+  // Quarter 1 points at the swap.
+  await expect(page.locator(".ct-swap-hint")).toContainText("Swap Supply and Pack");
+  // Drag Supply onto Pack: the editor's slots and tags show while dragging, then you're back on the floor.
+  const a = await center(supply), b = await center(page.locator('.ct-st[data-key="PACK"]'));
+  await page.mouse.move(a.x, a.y); await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 8 });
+  await expect(page.locator("body")).toHaveClass(/is-editing/);
+  await expect(page.locator('[data-slot="3"] .ct-slot-tag')).toHaveText("Swap with Pack");
+  await expect(page.locator('[data-slot="5"]')).toHaveText("Pack goes here");
+  await page.mouse.up();
+  await expect(page.locator("body")).not.toHaveClass(/is-editing/);
+  expect(await page.evaluate(() => ({ ...ct.biz.floor.at }))).toEqual({ SUPPLY: 3, PACK: 5, BIN_1: 0, BIN_2: 6 });
+  expect(await page.evaluate(() => [ct.level.positions.SUPPLY, ct.level.positions.PACK])).toEqual([{ x: 34, y: 37 }, { x: 70, y: 37 }]);
+  expect(await page.evaluate(() => ct.game.workers.map((w) => [w.id, !!w.ast, w.orders]))).toEqual([["blip", true, "carry reds"]]);
+  // Swapped, so the hint has done its job; the clock hasn't started and you didn't walk anywhere.
+  await expect(page.locator(".ct-swap-hint")).toHaveCount(0);
+  expect(await page.evaluate(() => [document.body.dataset.phase, ct.game.t])).toEqual(["plan", 0]);
+  // A plain click on a station is still just a click (no drag, no editor).
+  await page.locator('.ct-st[data-key="PACK"]').click();
+  await expect(page.locator("body")).not.toHaveClass(/is-editing/);
+  expect(errors).toEqual([]);
+});
+
+test("mid-shift a station shows nothing to drag and doesn't move", async ({ page }) => {
+  await toPlan(page);
+  await page.evaluate(() => ct.begin());
+  const supply = page.locator('.ct-st[data-key="SUPPLY"]');
+  await supply.hover();
+  await expect(supply.locator(".ct-quick-handle")).toHaveCount(0);
+  await expect(supply).not.toHaveAttribute("data-tooltip", "Drag to move");
+  await expect(page.locator(".ct-swap-hint")).toHaveCount(0);
+  await dragTo(page, supply, page.locator('.ct-st[data-key="PACK"]'));
+  await expect(page.locator("body")).not.toHaveClass(/is-editing/);
+  expect(await page.evaluate(() => ct.biz.floor.at.SUPPLY)).toBe(5);
+});
+
+test("the Supply and Pack swap hint is quarter 1 only; Drag to move stays every quarter", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => ct.license("Clank & Sons", "Mike"));
+  await page.evaluate(() => { ct.goLevel(7); ct.biz.quarters = 1; ct.biz.money = 300; ct.openBoard(); });
+  await page.locator("[data-contract]").first().click();
+  await page.click("#boardGo");
+  await expect(page.locator("#goBtn")).toBeVisible();
+  expect(await page.evaluate(() => ct.biz.floor.at.SUPPLY)).toBe(5); // still the untidy starting floor
+  await expect(page.locator(".ct-swap-hint")).toHaveCount(0);
+  const supply = page.locator('.ct-st[data-key="SUPPLY"]');
+  await supply.hover();
+  await expect(supply.locator(".ct-quick-handle")).toBeVisible();
+  await expect(supply).toHaveAttribute("data-tooltip", "Drag to move");
+});

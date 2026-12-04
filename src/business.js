@@ -192,6 +192,8 @@ const TIERS = [
   { shifts: 3, main: { color: "green", small: [12, 330], large: [18, 510] }, side: { color: "red", count: 75, pay: 310 } },
   { shifts: 3, main: { color: "blue", small: [15, 420], large: [22, 620] }, side: { color: "red", count: 78, pay: 360 } },
 ];
+/** The first quarter (0-based) with a side contract; before it the board shows that column shut. */
+export const SIDE_FROM = TIERS.findIndex((t) => t.side);
 const tierOf = (biz) => TIERS[Math.min(biz.quarters, TIERS.length - 1)];
 /** Shifts in this quarter (decision 103: 1, 1, 2, 3, 3, then 3). Every contract is due at the end of the last. */
 export const shiftsOf = (biz) => tierOf(biz).shifts;

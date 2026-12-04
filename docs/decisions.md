@@ -1658,3 +1658,21 @@ machines and instructions in place is built together with foremen.
 fun... It could get annoying." The design doc's "Why now" said otherwise and has been fixed.
 **Replaces:** Mark's A on question 1 (the foreman only answers inside your briefing), and the
 "Hand back" custody idea from Pam's mocks. Design: `docs/foreman-design.md`.
+
+### 106. Boards 1 and 2 keep the usual contract card; stations move straight on the floor (2026-12-04)
+
+**Context:** After the ramp (decision 103), board 1's single contract stretched across the whole
+row, and moving a station meant finding Edit floor first. Pam mocked both (`mocks-board-contracts`,
+`mocks-floor-move`) and put them on the review canvas.
+**Picked (Mike, on the canvas):** for the board, "This one.": the contract card keeps its usual
+column on every board, and until side contracts start (quarter 3) their column is a closed shutter
+like the shop's ("Side contracts / Opens quarter 3 / The other clients are still checking your
+reputation."), the same height as the contract card. For the floor, "Nice, I love this.": before
+Start, pointing at a movable station gives it a gold outline, the editor's move handle and "Drag to
+move", and dragging it works like the editor (slots, swap, tags) with no Edit floor first; Edit floor
+gets a move icon; nothing of this mid-shift. Mike added: "only on the very first quarter, hint to swap
+Supply with Pack; no hints after that." The outline and "Drag to move" stay every quarter: they're the
+control, not a hint (Pam). The hint also goes once Supply is already the one farther from the Dock.
+**Built:** `sideShutterHTML` and `SIDE_FROM` (business.js); `markMovable`, `swapHint` and `quickDrag`
+in main.js (the drag opens the editor's blueprint for that one drag and drops you back on the floor,
+crew and instructions kept, like Done). Tests in `e2e/business.spec.mjs` and `e2e/floor-editor.spec.mjs`.

@@ -18,7 +18,7 @@ import { headLooks, toolLooks, faceHTML, ownerHeadSVG, ownerHatSVG, ownerPhoto }
 import { newQuarter, shiftPayroll, payShift, closeShift, nextShift, restartShift, money, signed as signedText, shippedOf, shiftCost } from "./quarter.js";
 import { LENDER, payBackOf, SHOP, shiftsOf, shiftsText, newBusiness, board, hasMachine, missingFor, trainableNow, canAdd, floorLevel, buy, owns, quarterLevel, payouts, settle, borrow, repayOf, forecast, debtOf, shareOf,
   RECRUITS, recruitPrice, TRAIN_PRICE, OPENS, isOpen, justOpened, TRAINABLE, TRAINABLE_ATTRS, robotOf, recruit, train, recruitOffers, machineOffers, crewCost,
-  randomBusinessName, outOfBusiness, START_MONEY, cheapestWage } from "./business.js";
+  randomBusinessName, outOfBusiness, START_MONEY, cheapestWage, SIDE_FROM } from "./business.js";
 import { headline } from "./headlines.js";
 import { listRuns, saveRun, loadRun, deleteRun, tutorialSeen, markTutorialSeen, newRunId, savedAgo } from "./saves.js";
 import { REP, wholePips, offerShare, pipsText, deltaText, gainOf, afterQuarter, ruined, onTheEdge } from "./reputation.js";
@@ -494,7 +494,7 @@ const itemHTML = (it, clickable = false) => it.kind === "crate"
 // Click a station to walk there; click something in it to walk there and pick that up; click the
 // floor to walk to that spot.
 floor.addEventListener("click", (e) => {
-  if (editing) return;
+  if (editing || performance.now() < quietClicksUntil) return;
   if (phase === "plan") { nudgeStart("floor"); return; }
   if (phase !== "run" || paused || !game || game.over) return;
   const pick = e.target.closest("[data-pick]");
@@ -550,6 +550,7 @@ function begin({ force = false } = {}) {
   }
   started = true;
   setPhase("run");
+  markMovable();
   // The crew is paid their flat rate for the shift as it starts.
   if (quarter) payShift(quarter, game);
   else game.laborCost = payroll();
@@ -1680,6 +1681,10 @@ function endQuarterShift() {
 const ICON_LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
 const ICON_MOVE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M5 9l-3 3 3 3M9 5l3-3 3 3"/></svg>`;
 let editing = false, drag = null;
+// Moving a station straight on the floor (Mike, 2026-12-04): before Start, a movable station shows
+// it can move, and dragging it opens the floor editor for that one drag. `quick` is that drag;
+// `press` is a pointer down on a station that hasn't moved far enough to count as a drag yet.
+let quick = false, press = null, quietClicksUntil = 0;
 const onBusinessFloor = () => !!(biz && level?.contracts && level.positions);
 const nameOf = (key) => STATIONS[key].label;
 const andList = (xs) => xs.join(", ").replace(/, ([^,]*)$/, " and $1");
@@ -1688,6 +1693,7 @@ const andList = (xs) => xs.join(", ").replace(/, ([^,]*)$/, " and $1");
 function renderFloorEdit() {
   const show = onBusinessFloor() && phase === "plan";
   $("#floorEdit").hidden = !show;
+  markMovable();
   if (!show) { $("#newNote").hidden = true; return; }
   const f = biz.floor, fresh = f.fresh ?? [];
   const reading = game.workers.find((w) => w.compiling);
@@ -1703,6 +1709,47 @@ function renderFloorEdit() {
   $("#keepStored")?.addEventListener("click", () => { keepInStorage(biz.floor); logEvent(null, "floor_keep", { storage: [...biz.floor.storage] }); renderFloorEdit(); });
 }
 
+/** Can stations be dragged on the floor right now? Before Start, on your own floor, nobody reading. */
+const canMove = () => onBusinessFloor() && phase === "plan" && !started && !editing && !game?.workers.some((w) => w.compiling);
+
+/**
+ * Before Start, every movable station (not the Dock, not your desk) gets the editor's move handle,
+ * and pointing at it outlines it and says "Drag to move". It's the control, so it shows every
+ * quarter; only quarter 1 also gets the hint to swap Supply and Pack (Mike). Mid-shift none of it.
+ */
+function markMovable() {
+  const on = canMove();
+  document.body.classList.toggle("can-move", on);
+  for (const [key, el] of Object.entries(ui.stations ?? {})) {
+    const movable = on && biz.floor.at[key] != null;
+    el.classList.toggle("is-quick", movable);
+    el.querySelector(".ct-quick-handle")?.remove();
+    if (movable) {
+      el.insertAdjacentHTML("beforeend", `<span class="ct-handle ct-quick-handle">${ICON_MOVE}</span>`);
+      el.dataset.tooltip = "Drag to move";
+    } else if (key === "SUPPLY") el.dataset.tooltip = "Raw widgets. Take as many as you like; it never runs out.";
+    else delete el.dataset.tooltip;
+  }
+  swapHint(on);
+}
+
+/** Quarter 1 only: Supply starts by the Dock, so a dashed arrow says to swap it with Pack (Mike). */
+function swapHint(on) {
+  floor.querySelector(".ct-swap-hint")?.remove();
+  const at = biz?.floor?.at;
+  if (!on || biz.quarters !== 0 || at?.SUPPLY == null || at?.PACK == null) return;
+  const S = SLOTS[at.SUPPLY], P = SLOTS[at.PACK];
+  if (S.x <= P.x) return; // already swapped: Pack is the one nearer the Dock
+  const dx = P.x - S.x, dy = P.y - S.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+  const out = Math.min(dx ? 8.5 / Math.abs(ux) : 1e9, dy ? 6 / Math.abs(uy) : 1e9);
+  const x1 = S.x + ux * out, y1 = S.y + uy * out, x2 = P.x - ux * (out + 1), y2 = P.y - uy * (out + 1);
+  const hint = document.createElement("div");
+  hint.className = "ct-swap-hint";
+  hint.innerHTML = `<svg viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><path d="M${x2} ${y2} l${-ux * 2.4 - uy * 1.5} ${-uy * 2.4 + ux * 1.5} l${uy * 3} ${-ux * 3} z"/></svg>
+    <span class="ct-swap-tag" style="left:${(x1 + x2) / 2}%;top:${(((y1 + y2) / 2 + 2.5) / 64) * 100}%"><b>Swap Supply and Pack</b>Drag one onto the other.</span>`;
+  floor.append(hint);
+}
+
 function openEditor() {
   if (!onBusinessFloor() || phase !== "plan" || started) return;
   editing = true;
@@ -1713,7 +1760,7 @@ function openEditor() {
 $("#editFloorBtn").addEventListener("click", openEditor);
 
 function closeEditor() {
-  editing = false; drag = null;
+  editing = false; drag = null; quick = false;
   document.body.classList.remove("is-editing");
 }
 $("#doneEditBtn").addEventListener("click", () => {
@@ -1766,10 +1813,20 @@ function dropTarget(e) {
 }
 
 document.addEventListener("pointerdown", (e) => {
-  if (!editing) return;
+  if (!editing) {
+    // Before Start, a press on a movable station becomes a drag once the pointer moves a little.
+    const st = canMove() && e.button === 0 && e.target.closest(".ct-st.is-quick");
+    if (st) { e.preventDefault(); press = { key: st.dataset.key, x: e.clientX, y: e.clientY }; }
+    return;
+  }
   const src = e.target.closest("[data-move]");
   if (!src) return;
   e.preventDefault();
+  startDrag(src, e);
+});
+
+/** Pick `src` up: a ghost follows the pointer and the slots say what a drop would do. */
+function startDrag(src, e) {
   const key = src.dataset.move;
   const ghost = stationEl(key, { x: 0, y: 0 });
   ghost.classList.add("ct-drag-ghost");
@@ -1777,7 +1834,22 @@ document.addEventListener("pointerdown", (e) => {
   src.classList.add("is-lifted");
   drag = { key, src, ghost, from: biz.floor.at[key] ?? null };
   moveDrag(e);
-});
+}
+
+/** A press on the floor that moved far enough: the floor turns to its plan, just for this drag. */
+function quickDrag(e) {
+  if (!press || Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
+  const { key } = press;
+  press = null;
+  if (!canMove()) return;
+  editing = quick = true;
+  document.body.classList.add("is-editing");
+  markMovable();
+  logEvent(null, "floor_edit", { at: { ...biz.floor.at }, storage: [...biz.floor.storage], on: "floor" });
+  renderEditor();
+  startDrag(floor.querySelector(`[data-move="${key}"]`), e);
+}
+document.addEventListener("pointermove", quickDrag);
 
 function moveDrag(e) {
   if (!drag) return;
@@ -1807,6 +1879,7 @@ function moveDrag(e) {
 document.addEventListener("pointermove", moveDrag);
 
 document.addEventListener("pointerup", (e) => {
+  press = null;
   if (!drag) return;
   const t = dropTarget(e), { key } = drag;
   drag.ghost.remove();
@@ -1817,7 +1890,12 @@ document.addEventListener("pointerup", (e) => {
   if (t.storage) moved = store(biz.floor, key) ? { key, to: "storage" } : null;
   else if (t.slot != null) moved = place(biz.floor, key, t.slot);
   if (moved) logEvent(null, "floor_move", { ...moved, at: { ...biz.floor.at }, storage: [...biz.floor.storage] });
-  renderEditor();
+  if (!quick) return renderEditor();
+  // A drag on the floor drops you back on the floor, laid out the new way.
+  closeEditor();
+  quietClicksUntil = performance.now() + 400; // the click this drag ends with isn't a walk
+  logEvent(null, "floor_done", { at: { ...biz.floor.at }, storage: [...biz.floor.storage], on: "floor" });
+  relayout();
 });
 
 // ---------- your business: the contract board ----------
@@ -1927,10 +2005,9 @@ function renderBoard() {
   const offerFoot = (c, about = "") => `<div class="ct-offer-foot"><div class="ct-offer-note is-bad">${blocked(c)}</div>${
     c.needs ? `<span class="ct-offer-keep">Painted: the supply only gives out red.</span>` : ""}${about ? `<span class="ct-offer-keep">${about}</span>` : ""}</div>`;
   $("#offers").classList.toggle("has-crates", !!crates);
-  $("#offers").classList.toggle("is-one", !side && !crates);
   // A contract that comes in one size only (board 1, decision 103; the side contract): one Take it button.
-  const single = (c, kind) => `
-    <div class="ct-offer ct-side ${isOn(c) ? "is-picked" : ""}">
+  const single = (c, kind, cls = "ct-side") => `
+    <div class="ct-offer ${cls} ${isOn(c) ? "is-picked" : ""}">
       ${offerHead(c.color, `${cap(c.color)} boxes`, kind)}
       <div class="ct-sizes"><button type="button" class="ct-size ${isOn(c) ? "is-on" : ""}" data-contract="${c.id}" ${blocked(c) ? "disabled" : ""}>
         <span class="ct-size-name">${isOn(c) ? CHECK : ""}${isOn(c) ? "Taking it" : "Take it"}</span>
@@ -1942,7 +2019,7 @@ function renderBoard() {
       ${offerHead(small.color, `${cap(small.color)} boxes`, "Pick one size")}
       <div class="ct-sizes">${size(small)}${size(large)}</div>
       ${offerFoot(small)}
-    </div>` : single(small, "Contract")}${side ? single(side, "Side contract") : ""}${crates ? `
+    </div>` : single(small, "Contract", "ct-pair is-single")}${side ? single(side, "Side contract") : crates ? "" : sideShutterHTML()}${crates ? `
     <div class="ct-offer ct-side ${isOn(crates) ? "is-picked" : ""}">
       ${offerHead("crate", "Crates", "Assembler contract")}
       <div class="ct-sizes"><button type="button" class="ct-size ${isOn(crates) ? "is-on" : ""}" data-contract="${crates.id}" ${blocked(crates) ? "disabled" : ""}>
@@ -2062,6 +2139,9 @@ const SHUTTERS = {
   training: { name: "Training room", line: "The instructor is having a think.", tilt: -1.5 },
 };
 const shutterHTML = (part) => `<div class="ct-shutter"><div class="ct-notice" style="--tilt:${SHUTTERS[part].tilt}deg"><b>${SHUTTERS[part].name}</b><span class="ct-opens">Opens quarter ${OPENS[part] + 1}</span><p>${SHUTTERS[part].line}</p></div></div>`;
+// Before side contracts start (quarters 1 and 2), their column is a closed shutter like the shop's,
+// so the contract card keeps its width on every board (Mike picked this on the canvas, 2026-12-04).
+const sideShutterHTML = () => `<div class="ct-shutter is-side" data-side-shutter><div class="ct-notice" style="--tilt:1.5deg"><b>Side contracts</b><span class="ct-opens">Opens quarter ${SIDE_FROM + 1}</span><p>The other clients are still checking your reputation.</p></div></div>`;
 const lenderPeekHTML = () => `<button type="button" class="ct-lender-peek" data-lender><img src="favicon.svg" alt="${WORDS.lender}"><span>${WORDS.needMoney}</span></button>`;
 
 // The lender's loan slip, opened from whichever peek you clicked (`slipAt`, its index on the board).

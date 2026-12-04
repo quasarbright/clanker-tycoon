@@ -138,6 +138,22 @@
     .ct-handle { position: absolute; left: 50%; top: 0; translate: -50% -55%; width: 24px; height: 24px; border-radius: 99px; display: grid; place-items: center; background: #102846; border: 2px solid #dfe9f7; color: #dfe9f7; pointer-events: none; }
     .ct-handle svg { width: 14px; height: 14px; display: block; }
     .ct-st.is-anchor .ct-handle, .ct-desk .ct-handle { left: auto; right: 0; translate: 45% -45%; border-style: solid; }
+    #editFloorBtn { display: inline-flex; align-items: center; gap: 8px; }
+    #editFloorBtn .ct-btn-icon { width: 18px; height: 18px; flex: none; }
+    /* Before Start, a movable station shows it moves (Mike, 2026-12-04): the editor's handle, in gold,
+       and a gold outline when you point at it. Mid-shift none of this is drawn. */
+    .ct-quick-handle { display: none; }
+    body.can-move .ct-st.is-quick { cursor: grab; touch-action: none; user-select: none; }
+    body.can-move .ct-st.is-quick:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    body.can-move .ct-st.is-quick:hover .ct-quick-handle { display: grid; background: var(--accent); border-color: var(--accent); color: #17140a; }
+    .ct-swap-hint { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+    .ct-swap-hint svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .ct-swap-hint line { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 9 7; vector-effect: non-scaling-stroke; opacity: .8; }
+    .ct-swap-hint path { fill: var(--accent); opacity: .8; }
+    .ct-swap-tag { position: absolute; translate: -50% 0; width: max-content; max-width: calc(var(--u) * 17); text-align: center; padding: 5px 10px; border-radius: 8px; background: var(--accent); color: #17140a; font: 500 clamp(10px, calc(var(--u) * 1.25), 13px)/1.3 var(--font-ui); box-shadow: 0 2px 0 var(--lip); }
+    .ct-swap-tag b { display: block; font-weight: 700; }
+    .ct-floor:has(.ct-swap-hint) .ct-line-svg { visibility: hidden; } /* the hint's arrow stands in for the line's */
+    body.is-editing .ct-swap-hint { display: none; }
     .ct-slots { position: absolute; inset: 0; pointer-events: none; display: none; }
     body.is-editing .ct-slots { display: block; }
     .ct-slot { position: absolute; transform: translate(-50%, -50%); width: calc(var(--u) * 17); height: calc(var(--u) * 11); border: 1.5px dashed #dfe9f74d; border-radius: 12px; }
@@ -390,7 +406,6 @@
     .ct-board-top-sec { grid-column: 1 / -1; }
     .ct-board-top > .ct-board-go { grid-row: 2; grid-column: 2; }
     .ct-offers { display: grid; grid-template-columns: 2fr 1.15fr; gap: 12px; align-items: stretch; }
-    .ct-offers.is-one { grid-template-columns: 1fr; }
     /* A crates contract (decision 87) joins the same row, so the shop below keeps its room (Pam). */
     .ct-offers.has-crates { grid-template-columns: 2fr 1fr 1fr; }
     /* every contract card: head, sizes, then one note slot; titles stay on one line */
@@ -398,8 +413,6 @@
     .ct-offer-title b, .ct-offer-title .ct-offer-keep { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ct-offer-head .ct-offer-title .ct-offer-keep { margin-left: 0; font-size: .78rem; }
     .ct-offer-foot { margin-top: auto; min-height: 2.6em; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; font-size: .85rem; line-height: 1.3; }
-    .ct-offers.is-one .ct-offer-foot { min-height: 0; }
-    .ct-offers.is-one .ct-offer-foot:not(:has(.ct-offer-keep, .ct-offer-note:not(:empty))) { display: none; }
     .ct-sizes { align-items: stretch; }
     .ct-size { grid-template-rows: auto auto auto auto; align-content: start; align-items: center; }
     .ct-size .ct-offer-pay { grid-column: 1 / -1; }
@@ -421,6 +434,8 @@
     .ct-offer-note.is-bad { color: #ffb4ae; }
     /* a contract's sizes: one card, pick one */
     .ct-sizes { display: flex; gap: 10px; }
+    /* a one-size contract in the pair's card: its button is the width of one of the pair's sizes */
+    .ct-pair.is-single .ct-size { flex: 0 0 calc(50% - 5px); }
     .ct-size { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 10px; text-align: left; color: var(--text);
       background: var(--panel); border: 2px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
     .ct-size:hover:not(:disabled) { border-color: var(--accent); }
@@ -480,6 +495,11 @@
     .ct-shop-col.is-shut > .ct-offer-note, .ct-shop-col.is-shut > .ct-shop-list { display: none; }
     .ct-shutter { flex: 1; min-height: 190px; position: relative; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
       background: repeating-linear-gradient(180deg, #2a3039 0 13px, #1d2128 13px 16px); box-shadow: inset 0 -14px 0 #1a1e24; }
+    .ct-shutter.is-side { min-height: 0; }
+    /* the side column's shutter is shorter than the shop's, so its notice is too (Pam's mock) */
+    .ct-shutter.is-side .ct-notice { width: min(250px, 80%); padding: 12px 14px 10px; }
+    .ct-shutter.is-side .ct-notice b { font-size: .95rem; } .ct-shutter.is-side .ct-notice .ct-opens { margin: 7px 0 6px; font-size: .85rem; }
+    .ct-shutter.is-side .ct-notice p { font-size: .78rem; }
     .ct-shutter::after { content: ""; position: absolute; bottom: 14px; left: 50%; width: 70px; height: 8px; margin-left: -35px; background: #3a414c; border-radius: 4px 4px 0 0; }
     .ct-notice { position: relative; z-index: 1; width: min(270px, 84%); background: #efe6cf; color: #2a2418; text-align: center; padding: 18px 16px 14px; box-shadow: 0 6px 14px #0007; transform: rotate(var(--tilt, -2deg)); }
     .ct-notice::before, .ct-notice::after { content: ""; position: absolute; top: -10px; width: 52px; height: 20px; background: #d9c99a; opacity: .85; }
@@ -1048,7 +1068,7 @@
         <!-- Your business only: arrange your floor before a shift (decision 85). It pulses while
              something you bought waits in storage; "Keep in storage" stops that (Mike). -->
         <div class="ct-floor-edit" id="floorEdit" hidden>
-          <button class="ct-btn" id="editFloorBtn">Edit floor<span class="ct-badge" id="storageBadge" hidden></span></button>
+          <button class="ct-btn" id="editFloorBtn"><svg class="ct-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M5 9l-3 3 3 3M9 5l3-3 3 3"/></svg>Edit floor<span class="ct-badge" id="storageBadge" hidden></span></button>
         </div>
         <span class="ct-new-note" id="newNote" hidden></span>
         <div class="ct-crew-ready" id="crewReady"></div>

@@ -942,3 +942,33 @@ test("a long conversation scrolls inside the chat and never squashes the crew li
     expect(m, `at ${width}`).toEqual({ rowsShow: true, logScrolls: true, pageScrolls: false });
   }
 });
+
+test("boards 1 and 2 keep the contract card's usual width, with side contracts shuttered beside it at the same height (Mike, canvas 2026-12-04)", async ({ page }) => {
+  await openBoard(page);
+  const sizeOf = () => page.evaluate(() => {
+    const box = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; };
+    return { card: box("#offers > .ct-offer"), shutter: box("#offers > [data-side-shutter]"), cols: getComputedStyle(document.querySelector("#offers")).gridTemplateColumns.split(" ").length };
+  });
+  const sizes = [];
+  for (const q of [0, 1, 2]) {
+    await page.evaluate((q) => { ct.biz.quarters = q; ct.biz.money = 300; ct.openBoard(); }, q);
+    sizes.push(await sizeOf());
+  }
+  const [b1, b2, b3] = sizes;
+  expect(b3.shutter).toBeNull(); // board 3 has its side contract
+  for (const b of [b1, b2]) {
+    expect(b.cols).toBe(2);
+    expect(b.card.w).toBe(b3.card.w);
+    expect(b.shutter.h).toBe(b.card.h);
+  }
+  await page.evaluate(() => { ct.biz.quarters = 0; ct.openBoard(); });
+  const shutter = page.locator("#offers [data-side-shutter]");
+  await expect(shutter.locator("b")).toHaveText("Side contracts");
+  await expect(shutter.locator(".ct-opens")).toHaveText("Opens quarter 3");
+  await expect(shutter.locator("p")).toHaveText("The other clients are still checking your reputation.");
+  // Board 1's one size sits where the pair's Small does, at the same width.
+  const take = await page.locator("#offers [data-contract]").boundingBox();
+  await page.evaluate(() => { ct.biz.quarters = 1; ct.openBoard(); });
+  const small = await page.locator("#offers [data-contract]").first().boundingBox();
+  expect(Math.round(take.width)).toBe(Math.round(small.width));
+});
