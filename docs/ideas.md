@@ -125,11 +125,20 @@ Agreed direction, not built yet. Roughly in roadmap order.
   crew, machines and instructions in place, so Mike can playtest scale. Built with foremen.
 - **Experience.** Shifts worked, shown on the card (issue #4).
 
-- **Loose ends from the facelift playtest** (2026-12-23, not built; rules, not looks). A painter told to
-  paint while the machine is still in storage says they lack the skill, and placing it doesn't clear
-  the error. A robot stuck at a worn-out machine still says "Working" in the crew list. Taking a robot
-  off for a shift loses their instructions. Between shifts you can be a few dollars short of Start
-  with no lender in reach. Leaving mid-shift restarts the shift without saying so.
+- **Loose ends from the facelift playtest** (2026-12-23, not built; rules, not looks). Mark's
+  recommendation on each; only the lender one needs Mike.
+  - A painter told to paint while the machine is in storage says they lack the skill, and placing it
+    doesn't clear the error. Fix: they say the machine isn't on the floor yet, and placing it makes
+    them read their instructions again.
+  - A robot stuck at a worn-out machine still says "Working". Fix: "Waiting for service", on the crew
+    chip and the tag over the robot.
+  - Taking a robot off for a shift loses their instructions. Fix: they keep their instructions and chat
+    for the run, and get the usual check against the new contracts when they come back.
+  - Between shifts you can be a few dollars short of Start with no lender in reach. Mark's pick: the
+    lender leans in beside the "you're short" line before Start, same loans and same limit. This
+    loosens "loans stay a board thing" (decision 100), so it waits for Mike.
+  - Leaving mid-shift restarts the shift without saying so. Fix: keep the rule and say it by the Main
+    Menu button ("This shift starts over when you come back").
 
 ## Maybe
 

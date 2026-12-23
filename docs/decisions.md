@@ -1676,3 +1676,35 @@ control, not a hint (Pam). The hint also goes once Supply is already the one far
 **Built:** `sideShutterHTML` and `SIDE_FROM` (business.js); `markMovable`, `swapHint` and `quickDrag`
 in main.js (the drag opens the editor's blueprint for that one drag and drops you back on the floor,
 crew and instructions kept, like Done). Tests in `e2e/business.spec.mjs` and `e2e/floor-editor.spec.mjs`.
+
+### 107. The floor is a 3D toy factory (2026-12-23)
+
+**Question:** Mike asked for "a complete opus 5.6 facelift", shown first as an interactive mock with a
+tour of every screen.
+**Picked:** the mock's direction, after one round of his corrections: "looks good. build" (Mike,
+2026-12-23). The floor is a three.js scene, and the screens sit in or over it.
+**How:** the sim is unchanged. The page still has an ordinary element for every station and robot,
+now placed over its 3D model, so clicking, dragging, tags and tests work as before.
+**Replaces:** the flat floor of cards and SVG faces. The corrections that still hold (charcoal night,
+hard hats mean a boss, brick walls, and the rest) are in CLAUDE.md, "The factory is a toy-like 3D
+place"; the story is in `docs/history.md`.
+**Evidence:** Mike approved the mock. He hasn't given a verdict on the built game yet.
+
+### 108. Every second shift of a quarter is a night shift, in looks only (2026-12-23)
+
+**Question:** the approved mock had a night look, but nothing said when the game uses it.
+**Picked (the build thread's choice, not Mike's):** shift 2 of any quarter is at night. Mike approved
+the night look in the mock and hasn't spoken about the schedule.
+**What it means:** nothing about the sim, pay or robots changes. Quarters 1 and 2 are one shift long
+(decision 103), so the first night is in quarter 3. From quarter 4 on it goes day, night, day.
+**Open:** Mike's word on the schedule.
+
+### 109. A gallery of every model and state (2026-12-23)
+
+**Asked for (Mike, 2026-12-23):** "also build a gym/gallery where i can see all the visual cases of
+things. 3D models, and ui states and actions".
+**Built:** `gallery.html`. Model pages draw the game's own models. Screens, states and actions are the
+real game opened on a staged case from `src/cases.js` (`?case=<id>`), which never touches saves, logs
+or a model, so the gallery can't drift from the game.
+**Rule:** a new model, screen or state gets its page or case in the same change.
+`e2e/gallery.spec.mjs` opens every case.

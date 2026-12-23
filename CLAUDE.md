@@ -101,7 +101,7 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
   purple; a hard hat means a boss (foremen too, when they come), never a headband; brick walls and
   concrete floor; Supply is an open crate you take from; Paint shows wear on a dial; trucks never
   drive into the next line; headlines need real space between words. Every second shift of a
-  quarter is a night shift, in looks only.
+  quarter is a night shift, in looks only (decisions 107, 108; Mike hasn't confirmed the schedule).
 - **The gallery** (Mike, 2026-12-23: "a gym/gallery where i can see all the visual cases of things. 3D
   models, and ui states and actions"): `gallery.html`. Model pages draw the game's own models, and
   every screen is the real game opened on a case from `src/cases.js` (`?case=<id>`, which never
