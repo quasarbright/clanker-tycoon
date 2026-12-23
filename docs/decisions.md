@@ -1708,3 +1708,24 @@ real game opened on a staged case from `src/cases.js` (`?case=<id>`), which neve
 or a model, so the gallery can't drift from the game.
 **Rule:** a new model, screen or state gets its page or case in the same change.
 `e2e/gallery.spec.mjs` opens every case.
+
+### 110. Four rule fixes from the facelift playtest (2026-12-23)
+
+**Problem:** the blind playtest of the facelift turned up five rules that read as bugs. Mark's fixes
+for four of them are built (48e2ac5); the fifth is Mike's to decide.
+**Picked (Mark):**
+1. **A robot knows what's in storage.** Told to paint while the machine is in storage, they say it
+   isn't on the floor yet instead of blaming their skills. When a machine they use is placed or put
+   back in storage, they read their instructions again.
+2. **Waiting at a worn-out machine.** The robot holds on and shows "Waiting for service". If it's
+   serviced while they wait, they start the job. After 8 seconds, the same limit as at a full station
+   (decision 63), it counts as unexpected: they think about it or come to your desk. Before, they
+   retried and failed while their chip said "Working".
+3. **A robot taken off a shift remembers.** Instructions and chat last the whole run, saves included.
+   Coming back in a later quarter, they get the usual check against its contracts. If they were taken
+   off, or the game was closed, while still reading, they read again when they return.
+4. **Leaving mid-shift still starts the shift over, and now says so.** During a run's shift the pause
+   card reads "Main Menu starts this shift over when you come back". The rule stays because a shift is
+   two minutes at most and Restart shift is already free.
+**Open:** whether you can borrow between shifts when you can't cover your crew's pay. It would loosen
+decision 100's "loans stay a board thing", so it's on the review canvas for Mike.
