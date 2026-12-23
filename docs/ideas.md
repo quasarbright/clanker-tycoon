@@ -87,7 +87,8 @@ Agreed direction, not built yet. Roughly in roadmap order.
   out. You can't start a shift you can't pay for.
 - **The lender.** The dollar-eyed robot lends you money at the board for a flat 10% fee (borrow
   $100, pay back $110; decision 89); each loan takes 10% of every contract you finish until it's
-  paid, so two loans take 20%. Built (decisions 61, 64). Open: what happens when you can't pay him
+  paid, so two loans take 20%. Built (decisions 61, 64). He also leans in before a shift you
+  can't cover the crew's pay for, same loans, never during one (decision 111). Open: what happens when you can't pay him
   back, and whether loans get pricier the more you owe.
 - **How a run ends.** Endless (decision 69): you keep going, the contracts get crazier, and
   eventually you go under. Open: how the game scales bigger without piling up new concepts.
@@ -124,11 +125,6 @@ Agreed direction, not built yet. Roughly in roadmap order.
 - **A drop-in link** (decision 104). `?dropin=<name>` starts a run at a later quarter with money,
   crew, machines and instructions in place, so Mike can playtest scale. Built with foremen.
 - **Experience.** Shifts worked, shown on the card (issue #4).
-
-- **A lender between shifts** (from the facelift playtest, 2026-12-23; the other four loose ends are
-  built). Between shifts you can be a few dollars short of Start with no lender in reach. Mark's fix:
-  he leans in beside the "you're short" line before Start, same loans and same limit. Mike said
-  yes (decision 111); being built.
 
 ## Maybe
 
