@@ -19,7 +19,7 @@ import { pic, faceHTML } from "./pictures.js";
 import { scene } from "./scene.js";
 import { demoGame, DEMO_LEVEL } from "./demo.js";
 import { usd, newQuarter, shiftPayroll, payShift, closeShift, nextShift, restartShift, money, signed as signedText, shippedOf, shiftCost } from "./quarter.js";
-import { LENDER, payBackOf, SHOP, shiftsOf, shiftsText, newBusiness, board, hasMachine, missingFor, trainableNow, canAdd, floorLevel, buy, owns, quarterLevel, payouts, settle, borrow, repayOf, forecast, debtOf, shareOf,
+import { LENDER, payBackOf, SHOP, shiftsOf, shiftsText, newBusiness, board, hasMachine, missingFor, trainableNow, canAdd, floorLevel, buy, owns, quarterLevel, payouts, settle, borrow, borrowForShift, repayOf, forecast, debtOf, shareOf,
   RECRUITS, recruitPrice, TRAIN_PRICE, OPENS, isOpen, justOpened, TRAINABLE, TRAINABLE_ATTRS, robotOf, recruit, train, recruitOffers, machineOffers, crewCost,
   randomBusinessName, outOfBusiness, START_MONEY, cheapestWage, SIDE_FROM } from "./business.js";
 import { headline } from "./headlines.js";
@@ -559,6 +559,7 @@ function begin({ force = false } = {}) {
   if (started || phase !== "plan") return;
   if (!force && startBlocker()) { nudgeStart("start"); return; }
   if (editing) closeEditor();
+  slipAt = null; renderSlip(); // no loans once the shift runs
   // Something you bought and didn't place or set aside goes into the nearest free slot (Mark's spec).
   if (onBusinessFloor() && biz.floor.fresh?.length) {
     const placed = placeLeftovers(biz.floor);
@@ -616,13 +617,15 @@ function renderReady() {
   $("#goBtn").dataset.tooltip = blocker || "";
   const el = $("#crewReady");
   if (short) {
-    el.innerHTML = `<span class="ct-planbar-note is-bad">${blocker}</span>`;
+    el.innerHTML = `<span class="ct-planbar-note is-bad">${blocker}</span>${lenderAtStart()}`;
+    bindLenders();
     return;
   }
   if (!game.workers.length) {
     const cheapest = cheapestOnRoster();
-    el.innerHTML = cheapest && cheapest.wage > quarter.money ? `<span class="ct-planbar-note is-bad">${aloneLine(cheapest.name, cheapest.wage, quarter.money)}</span>`
+    el.innerHTML = cheapest && cheapest.wage > quarter.money ? `<span class="ct-planbar-note is-bad">${aloneLine(cheapest.name, cheapest.wage, quarter.money)}</span>${lenderAtStart()}`
       : level.pool.length ? `<span class="ct-planbar-note">${WORDS.schedule} your crew for this shift and give them instructions first. Start begins the clock; the schedule is set then.</span>` : "";
+    bindLenders();
     return;
   }
   // Robots in the same state share one line: "Pip, Vex need instructions".
@@ -637,6 +640,9 @@ function renderReady() {
     return `<span class="ct-ready ${cls}"><span class="ct-ready-faces">${crew.map((h) => faceHTML(h)).join("")}</span><span><b>${crew.map((h) => h.name).join(", ")}</b> ${cls === "is-busy" ? busyHTML(text) : text}</span></span>`;
   }).join("");
 }
+/** Short of the crew's pay before a shift of your business: the lender leans in beside the line that
+ *  says so, with the same loans as on the board. Never once the shift runs. */
+const lenderAtStart = () => (level.contracts && biz ? lenderPeekHTML() : "");
 /** By Start, in a quarter: this shift's crew pay, the budget after it, and whether shifts like it
  *  cover the rest of the quarter. Updates as robots go on or off the shift (Pam's plan, decision 71). */
 function renderShiftCost(short) {
@@ -2227,17 +2233,7 @@ function renderBoard() {
   }));
   placeTrainMenu();
   $$("#boardScreen .ct-biz-bot .ct-skills").forEach(fitTags);
-  $("#boardScreen").querySelectorAll("[data-lender]").forEach((b) => {
-    if (b.dataset.bound) return; // the spot by Funds stays put across renders
-    b.dataset.bound = "1";
-    b.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const i = $$("#boardScreen [data-lender]").indexOf(b);
-      slipAt = slipAt === i ? null : i;
-      renderSlip();
-    });
-  });
-  renderSlip();
+  bindLenders();
   $("#boardScreen").querySelectorAll("[data-train-open]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
     trainOpen = trainOpen === b.dataset.trainOpen ? null : b.dataset.trainOpen;
@@ -2260,10 +2256,38 @@ const shutterHTML = (part) => `<div class="ct-shutter"><div class="ct-notice" st
 const sideShutterHTML = () => `<div class="ct-shutter is-side" data-side-shutter><div class="ct-notice" style="--tilt:1.5deg"><b>Side contracts</b><span class="ct-opens">Opens quarter ${SIDE_FROM + 1}</span><p>The other clients are still checking your reputation.</p></div></div>`;
 const lenderPeekHTML = () => `<button type="button" class="ct-lender-peek" data-lender><img src="${pic.lender()}" alt="${WORDS.lender}"><span>${WORDS.needMoney}</span></button>`;
 
-// The lender's loan slip, opened from whichever peek you clicked (`slipAt`, its index on the board).
+// The lender's loan slip, opened from whichever peek you clicked (`slipAt`, its index among the ones
+// on this screen): on the board between quarters, or by Start between shifts when you're short.
 let slipAt = null;
+const boardIsUp = () => !$("#boardScreen").classList.contains("is-hidden");
+const lenders = () => $$(`${boardIsUp() ? "#boardScreen" : "#crewReady"} [data-lender]`);
+function bindLenders() {
+  for (const b of lenders()) {
+    if (b.dataset.bound) continue; // the spot by Funds stays put across renders
+    b.dataset.bound = "1";
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const i = lenders().indexOf(b);
+      slipAt = slipAt === i ? null : i;
+      renderSlip();
+    });
+  }
+  renderSlip();
+}
+/** Take loan `i`, on the board or between shifts. */
+function takeLoan(i) {
+  const board = boardIsUp();
+  if (!board && (phase !== "plan" || !quarter)) return;
+  if (!(board ? borrow(biz, i) : borrowForShift(biz, level, quarter, i))) return;
+  logEvent(null, "borrow", { amount: LENDER.amounts[i], funds: Math.floor(board ? biz.money : quarter.money), loans: [...biz.loans], ...(board ? {} : { beforeShift: quarter.shift }) });
+  slipAt = null;
+  if (board) return renderBoard();
+  renderSlip();
+  renderReady();
+  saveNow();
+}
 function renderSlip() {
-  const slip = $("#lenderSlip"), peeks = $$("#boardScreen [data-lender]");
+  const slip = $("#lenderSlip"), peeks = lenders();
   const at = slipAt == null ? null : peeks[slipAt];
   slip.hidden = !at;
   if (!at) { slipAt = null; return; }
@@ -2278,7 +2302,7 @@ function renderSlip() {
     + `<button type="button" class="ct-slip-no" data-slip-close>Not now</button>`;
   slip.querySelectorAll("[data-loan]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (borrow(biz, +b.dataset.loan)) { logEvent(null, "borrow", { amount: LENDER.amounts[+b.dataset.loan], funds: Math.floor(biz.money), loans: [...biz.loans] }); slipAt = null; renderBoard(); }
+    takeLoan(+b.dataset.loan);
   }));
   slip.querySelector("[data-slip-close]").addEventListener("click", (e) => { e.stopPropagation(); slipAt = null; renderSlip(); });
   // Above the peek, its tail pointing at him; below if there's no room.
@@ -2463,11 +2487,11 @@ function endBusinessShift(won, last, done, total, shippedBefore) {
       ${over ? `<span class="ct-stamp ${p.won ? "is-shipped" : "is-missed"}">${p.won ? `Shipped ${deltaText(gainOf(p.c))}` : `Missed ${deltaText(-REP.miss)}`}</span>` : ""}
       <b>${p.won ? `${usd(p.c.pay)}` : over ? "$0" : `pays ${usd(p.c.pay)}`}</b></div>`).join("")}</div>`;
   // The quarter card adds up the whole quarter; a shift card says what that shift did.
-  const crewPayAll = Math.round(level.quarter.budget - quarter.money);
+  const crewPayAll = Math.round(level.quarter.budget - quarter.money), borrowed = quarter.borrowed ?? 0;
   const stats = over ? [["Paid", `${usd(paid)}`], [`${WORDS.crewPay}, all shifts`, `${usd(crewPayAll)}`], ...(cut ? [[WORDS.toLender, `${usd(cut)}`]] : []), [WORDS.funds, money(quarter.money + paid - cut)]]
     : [[`Shipped ${WORDS.thisShift.toLowerCase()}`, `${done - shippedBefore}`], [`${WORDS.crewPay} ${WORDS.thisShift.toLowerCase()}`, `${usd(Math.round(game.laborCost))}`, LOSS], [WORDS.funds, money(quarter.money), GAIN]];
   const repBefore = biz.rep ?? REP.max, repAfter = afterQuarter(repBefore, pays);
-  if (over) setEndStats(rows + recapHTML({ start: level.quarter.budget, paid, cut, crew: crewPayAll, rep: [repBefore, repAfter], owed: owedAfter }), []);
+  if (over) setEndStats(rows + recapHTML({ start: level.quarter.budget - borrowed, borrowed, paid, cut, crew: crewPayAll, rep: [repBefore, repAfter], owed: owedAfter }), []);
   else setEndStats(rows, stats);
   // Left here, Continue picks up at the next shift, or settles the quarter if it's over.
   const after = { ...quarter, done: [...quarter.done], shift: over ? n : n + 1 };
@@ -2482,9 +2506,9 @@ function endBusinessShift(won, last, done, total, shippedBefore) {
     logEvent(null, "end_card", { go: b.dataset.go });
     if (b.dataset.go === "menu") showMenu();
     else if (b.dataset.go === "board") {
-      const before = { funds: Math.floor(level.quarter.budget), rep: biz.rep };
+      const before = { funds: Math.floor(level.quarter.budget - borrowed), rep: biz.rep };
       settle(biz, cs, quarter.done, quarter.money);
-      logEvent(null, "quarter_settle", { quarter: biz.quarters, before, after: { funds: Math.floor(biz.money), rep: biz.rep }, crewPay: Math.round(level.quarter.budget - quarter.money),
+      logEvent(null, "quarter_settle", { quarter: biz.quarters, before, after: { funds: Math.floor(biz.money), rep: biz.rep }, crewPay: Math.round(level.quarter.budget - quarter.money), ...(borrowed ? { borrowed } : {}),
         contracts: payouts(cs, quarter.done).map((p, i) => ({ id: p.c.id, count: p.c.count, shipped: quarter.done[i], won: p.won, pay: p.pay })), last: biz.last, loans: [...biz.loans] });
       openBoard();
     }
@@ -2498,11 +2522,12 @@ function endBusinessShift(won, last, done, total, shippedBefore) {
  * what came in and went out (no $0 lines), the budget now, and the quarter's result. Lines tally in
  * one after another; a click on the card shows them all at once (Pam's spec, decision 72).
  */
-function recapHTML({ start, paid, cut, crew, rep, owed = 0 }) {
-  const now = start + paid - cut - crew, net = now - start;
+function recapHTML({ start, borrowed = 0, paid, cut, crew, rep, owed = 0 }) {
+  const net = paid - cut - crew, now = start + borrowed + net; // a loan isn't earnings
   const lender = `<img class="ct-recap-face" src="${pic.lender()}" alt="">`;
   const lines = [
     [WORDS.startedWith, money(start), "is-in"],
+    ...(borrowed ? [[WORDS.borrowed, signed(borrowed), "is-in"]] : []),
     ...(paid ? [[WORDS.contractsPaid, signed(paid), "is-in"]] : []),
     ...(cut ? [[`${WORDS.lendersCut} ${lender}`, signed(-cut), "is-out"]] : []),
     ...(crew ? [[WORDS.crewPayAll, signed(-crew), "is-out"]] : []),

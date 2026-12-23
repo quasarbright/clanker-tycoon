@@ -774,6 +774,68 @@ test("the recap stamps each contract and moves reputation; at zero the front pag
   await expect(page.locator("#gameoverWhy")).toContainText("is mud");
 });
 
+test("short before a shift, the lender leans in by Start: same loans, never while a shift runs (Mike, 2026-12-23)", async ({ page }) => {
+  const errors = await openBoard(page, LONG);
+  await pickSide(page);
+  await page.click("#boardGo");
+  const lean = page.locator("#crewReady [data-lender]");
+  await page.evaluate(() => { ct.hire("blip"); ct.hire("pip"); });
+  await expect(lean).toHaveCount(0); // you can pay them: no lender
+  await endShift(page, [2]);
+  await page.click('[data-go="next"]');
+  await page.evaluate(() => { ct.quarter.money = 8; });
+  await expect(page.locator("#crewReady")).toContainText("This crew costs $15 for the shift, and you have $8.");
+  await expect(lean).toHaveText("Need some money?");
+  await expect(page.locator("#goBtn")).toBeDisabled();
+  await lean.click();
+  const slip = page.locator("#lenderSlip");
+  await expect(slip).toBeVisible();
+  const box = await slip.boundingBox();
+  expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= 1440 && box.y + box.height <= 900).toBe(true);
+  await page.click("[data-slip-close]");
+  await expect(slip).toBeHidden();
+  await lean.click();
+  await page.click('[data-loan="0"]');
+  await expect(slip).toBeHidden();
+  await expect(lean).toHaveCount(0);
+  await expect(page.locator("#labor")).toHaveText("$108");
+  expect(await page.evaluate(() => ct.biz.loans)).toEqual([110]);
+  // Leave and Continue: the loan and the money are on file.
+  await page.click("#pauseBtn");
+  await page.click("#menuBtn");
+  await page.click('[data-menu="continue"]');
+  await expect(page.locator("#labor")).toHaveText("$108");
+  // While the shift runs there's no lender, however broke you are.
+  await page.evaluate(() => { ct.begin(); ct.quarter.money = 0; ct.step(0); });
+  await expect(page.locator("[data-lender]:visible")).toHaveCount(0);
+  await expect(slip).toBeHidden();
+  await page.evaluate(() => { ct.quarter.money = 93; });
+  await endShift(page, [4]);
+  await page.click('[data-go="next"]');
+  await endShift(page); // ships: the loan has its own line and isn't part of the result
+  const { lines, net } = await recap(page);
+  expect(lines.map((l) => l[0])).toEqual(["Started with", "Borrowed", "Contracts paid", "Lender's cut", "Crew pay, all shifts", "Funds now", "Still owed to the lender"]);
+  expect(lines[1][1]).toBe("+$100");
+  const n = (s) => +s.replace("−", "-").replace(/[^-\d]/g, "");
+  expect(lines.slice(0, 5).reduce((a, l) => a + n(l[1]), 0)).toBe(n(lines[5][1])); // it adds up
+  expect(n(net)).toBe(n(lines[2][1]) + n(lines[3][1]) + n(lines[4][1]));
+  expect(errors).toEqual([]);
+});
+
+test("too broke to pay anyone: the lender leans in there too, and at three loans he refuses", async ({ page }) => {
+  await openBoard(page);
+  await page.evaluate(() => { ct.biz.loans = [110, 110, 275]; });
+  await page.locator("[data-contract]").first().click();
+  await page.click("#boardGo");
+  await page.evaluate(() => { ct.quarter.money = 2; });
+  await page.locator("#crewReady [data-lender]").click();
+  await expect(page.locator("#lenderSlip p")).toContainText("until you pay up, deadbeat!");
+  for (const b of await page.locator("[data-loan]").all()) await expect(b).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#lenderSlip")).toBeHidden();
+  await expect(page.locator("#goBtn")).toBeEnabled(); // working it alone is still there
+});
+
 test("too broke for any robot: Start lets you work the shift alone (being broke turns into misses)", async ({ page }) => {
   await openBoard(page);
   await page.locator("[data-contract]").first().click();
@@ -781,7 +843,7 @@ test("too broke for any robot: Start lets you work the shift alone (being broke 
   await expect(page.locator("#goBtn")).toBeDisabled(); // you can afford a crew: schedule one
   await page.evaluate(() => { ct.quarter.money = 2; ct.step(0); });
   await expect(page.locator("#goBtn")).toBeEnabled();
-  await expect(page.locator("#crewReady")).toHaveText("You can't pay anyone this shift: Blip costs $5 and you have $2. Start works it yourself.");
+  await expect(page.locator("#crewReady")).toHaveText("You can't pay anyone this shift: Blip costs $5 and you have $2. Start works it yourself.Need some money?");
   // Funds are prominent on the floor in a quarter (Mike): the big display face, not the small mono line.
   expect(parseFloat(await page.locator("#labor").evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(22);
   // Each robot you can't afford says how much you're short, like Recruit, Train and Buy.

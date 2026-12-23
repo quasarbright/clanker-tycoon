@@ -37,6 +37,7 @@ export const WORDS = {
   // the quarter's recap (decision 72)
   toBoard: "To the board",
   startedWith: "Started with",
+  borrowed: "Borrowed", // a loan taken between shifts
   contractsPaid: "Contracts paid",
   lendersCut: "Lender's cut",
   stillOwed: "Still owed to the lender",

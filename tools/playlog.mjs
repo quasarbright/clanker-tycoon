@@ -34,9 +34,9 @@ export function describe(l) {
     case "recruit": return `recruited ${l.robot}, funds ${money(l.funds)}`;
     case "train": return `trained ${l.robot} in ${l.learned}, funds ${money(l.funds)}`;
     case "buy": return `bought ${l.machine}, funds ${money(l.funds)}`;
-    case "borrow": return `borrowed ${money(l.amount)}, funds ${money(l.funds)}, loans [${(l.loans ?? []).join(", ")}]`;
+    case "borrow": return `borrowed ${money(l.amount)}${l.beforeShift ? ` before shift ${l.beforeShift}` : ""}, funds ${money(l.funds)}, loans [${(l.loans ?? []).join(", ")}]`;
     case "quarter_start": return `quarter ${l.quarter} starts: ${(l.contracts ?? []).map((c) => `${c.count} ${c.color} for ${money(c.pay)}`).join(", ")}, funds ${money(l.funds)}`;
-    case "quarter_settle": return `quarter ${l.quarter} settled: ${(l.contracts ?? []).map((c) => `${c.id} ${c.shipped}/${c.count} ${c.won ? "PAID " + money(c.pay) : "missed"}`).join(", ")}; crew pay ${money(l.crewPay)}; funds ${money(l.before?.funds)} → ${money(l.after?.funds)}; reputation ${l.before?.rep} → ${l.after?.rep} (thirds)`;
+    case "quarter_settle": return `quarter ${l.quarter} settled: ${(l.contracts ?? []).map((c) => `${c.id} ${c.shipped}/${c.count} ${c.won ? "PAID " + money(c.pay) : "missed"}`).join(", ")}; crew pay ${money(l.crewPay)}${l.borrowed ? `; borrowed ${money(l.borrowed)}` : ""}; funds ${money(l.before?.funds)} → ${money(l.after?.funds)}; reputation ${l.before?.rep} → ${l.after?.rep} (thirds)`;
     case "gameover": return `OUT OF BUSINESS (${l.reason}): "${l.headline}"; ${l.wins}/${l.taken} contracts, revenue ${money(l.revenue)}, costs ${money(l.costs)}, funds ${money(l.funds)}, owed ${money(l.owed)}`;
     case "new_run": return "new run";
     case "shift": return `opened level ${l.level} (${l.name})${l.quarter ? `, shift ${l.quarter.shift}, funds ${money(l.quarter.money)}` : ""}${l.crew?.length ? `, crew ${l.crew.map((c) => c.worker ?? c.id ?? c).join(", ")}` : ""}`;

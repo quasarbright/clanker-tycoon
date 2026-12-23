@@ -40,6 +40,10 @@ function onPlan({ crew = [], contract = -1, roster = ["blip", "pip", "vex", "rus
   $("#boardGo").click();
   for (const id of crew) ct.hire(id);
 }
+/** Before a shift, with a crew on it and only `$have` left. */
+const shortOf = (have, o) => { onPlan({ crew: ["blip", "pip"], money: 25, ...o }); ct.quarter.money = ct.level.quarter.budget = have; ct.step(0); };
+/** Open the lender's slip, by Start. */
+const lean = () => $("#crewReady [data-lender]").click();
 const brief = (id) => ct.give(id, (JOBS[id] ?? JOBS.blip)[0]);
 /** A shift that's running, with `crew` at their jobs (`idle`: standing by instead). */
 async function onShift({ crew = [], idle = false, night = false, contract = 1, ...o } = {}) {
@@ -146,7 +150,10 @@ export const GROUPS = [
     ["plan-problem", "Can't do this", "They say what's wrong in their own words.", async () => { problem = "I don't have the Painting skill, so I can't paint these. Could Vex do the painting while I carry?"; onPlan({ crew: ["blip"] }); await ct.give("blip", "Paint the widgets blue and pack them."); }],
     ["plan-stored", "Machine still in storage", "The painter says so, and reads again once you place it.", async () => { problem = "Love the vision. The paint machine's still in storage, though. Put it on the floor and I'm all yours."; onPlan({ crew: ["vex"], floor: undefined }); await brief("vex"); problem = ""; }],
     ["plan-back", "Back on shift", "Taken off and scheduled again: they kept their instructions and chat.", async () => { onPlan({ crew: ["blip", "pip"] }); await Promise.all(["blip", "pip"].map(brief)); $('#crew [data-open="blip"]').click(); $("[data-fire]").click(); ct.hire("blip"); }],
-    ["plan-short", "Can't pay the crew", "The shift costs more than you have.", () => { onPlan({ crew: ["blip", "pip"], money: 25 }); ct.quarter.money = 8; }],
+    ["plan-short", "Can't pay the crew", "The shift costs more than you have, so the lender leans in.", () => shortOf(8)],
+    ["plan-short-slip", "Borrowing between shifts", "The same slip and loans as on the board.", () => { shortOf(8); lean(); }],
+    ["plan-short-max", "Short, at three loans", "No more loans until you pay up.", () => { shortOf(8, { loans: [110, 110, 275] }); lean(); }],
+    ["plan-alone", "Can't pay anyone", "Work the shift alone, or borrow.", () => { onPlan({ money: 25 }); ct.quarter.money = 2; }],
     ["plan-night", "Night shift", "Every second shift of a quarter is a night shift.", async () => { onPlan({ crew: ["blip", "pip"] }); await Promise.all(["blip", "pip"].map(brief)); ct.begin(); finish(false); $("#endScreen .ct-btns button").click(); }],
     ["edit", "Edit floor", "Drag machines between slots. The Dock and your desk are bolted down.", () => { onPlan({ floor: undefined }); ct.openEditor(); }],
     ["edit-new", "A new machine", "Bought and waiting in storage: Edit floor pulses.", () => onPlan({ floor: undefined })],
@@ -195,6 +202,7 @@ export const GROUPS = [
     ["end-shift", "Shift done", "More shifts to go in the quarter.", async () => { onPlan({ crew: ["blip", "pip"] }); await Promise.all(["blip", "pip"].map(brief)); ct.begin(); finish(false); }],
     ["end-shipped", "Every contract shipped", "The quarter's recap, stamped.", () => settle(true)],
     ["end-lender", "Shipped, with a loan", "The lender takes a share of each contract.", () => settle(true, { loans: [110, 110] })],
+    ["end-borrowed", "Shipped, borrowed between shifts", "The loan has its own line, and doesn't count as the quarter's result.", async () => { shortOf(8); lean(); $('[data-loan="0"]').click(); ct.quarter.shift = ct.level.quarter.shifts; ct.showShift(); await Promise.all(["blip", "pip"].map(brief)); ct.begin(); finish(true); }],
     ["end-missed", "A contract missed", "No pay, and a pip of reputation gone.", () => settle(false)],
     ["end-over", "Out of business", "Reputation gone: the front page lands on your floor.", () => onBoard({ quarters: 4, rep: 0, loans: [110], money: 12, wins: 3, taken: 5, best: 320, revenue: 1210, costs: 1308 })],
   ]],

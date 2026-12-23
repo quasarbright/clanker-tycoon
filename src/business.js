@@ -39,6 +39,19 @@ export function borrow(biz, i) {
   return true;
 }
 
+/**
+ * The same loan between shifts of a quarter, before Start (Mike, 2026-12-23): the money goes to the
+ * quarter's funds too, which crew pay comes out of. `quarter.borrowed` keeps it apart from what you
+ * started the quarter with, so a loan never counts as the quarter's earnings.
+ */
+export function borrowForShift(biz, level, quarter, i) {
+  if (!borrow(biz, i)) return false;
+  const amount = LENDER.amounts[i];
+  level.quarter.budget += amount;
+  quarter.money += amount;
+  quarter.borrowed = (quarter.borrowed ?? 0) + amount;
+  return true;
+}
 export const debtOf = (biz) => biz.loans.reduce((a, l) => a + l, 0);
 /** The share of each contract going to the lender now: 10% per loan. */
 export const shareOf = (biz) => biz.loans.length * LENDER.share;

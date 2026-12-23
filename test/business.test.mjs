@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import * as B from "../src/business.js";
 import { wageOf } from "../src/wages.js";
 import { LEVELS } from "../src/levels.js";
+import { newQuarter, payShift, nextShift, restartShift } from "../src/quarter.js";
 
 const BASE = LEVELS.find((l) => l.business);
 const bot = (id, skills = [], attributes = []) => ({ id, name: id, skills, attributes });
@@ -91,6 +92,31 @@ test("loans: a flat 10% fee (borrow $100, owe $110), 10% of each contract per lo
   assert.equal(b.loans.length, 3);
   assert.equal(b.money, 550);
   assert.equal(B.debtOf(b), 110 + 275 + 110);
+});
+
+test("borrowing between shifts: the money reaches this quarter's funds, survives Replay, and is never earnings", () => {
+  const b = { ...B.newBusiness(), quarters: 3 }; // board 4: three shifts
+  const side = B.board(b).find((c) => c.size === "side");
+  const L = B.quarterLevel({}, b, [side]);
+  const q = newQuarter(L);
+  payShift(q, { workers: [{ hire: { wage: 95 } }] }); // $5 left
+  nextShift(q);
+  assert.ok(B.borrowForShift(b, L, q, 0));
+  assert.equal(q.money, 105);
+  assert.deepEqual(b.loans, [110], "the same loan as on the board, fee and all");
+  payShift(q, { workers: [{ hire: { wage: 20 } }] });
+  restartShift(q);
+  assert.equal(q.money, 105, "replaying the shift keeps the loan");
+  payShift(q, { workers: [{ hire: { wage: 20 } }] });
+  B.settle(b, [side], [0], q.money);
+  assert.equal(b.money, 85);
+  assert.equal(b.last.net, -115, "the quarter's result is the crew pay, not the loan");
+  assert.equal(b.costs, 115);
+  // The same limit: three loans at once, however they were taken.
+  B.borrow(b, 0); B.borrow(b, 0);
+  const before = { money: q.money, budget: L.quarter.budget, borrowed: q.borrowed };
+  assert.equal(B.borrowForShift(b, L, q, 0), false);
+  assert.deepEqual({ money: q.money, budget: L.quarter.budget, borrowed: q.borrowed }, before);
 });
 
 test("the fee is paid back like the loan: 10% of each finished contract until $110 is paid", () => {
