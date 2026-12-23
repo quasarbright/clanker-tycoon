@@ -311,4 +311,5 @@ The playtest also turned up five rules that read as bugs once the game looked fi
 whose machine was in storage blamed their own skills, a robot stuck at a worn-out machine said
 "Working", a robot taken off a shift forgot everything, and leaving mid-shift quietly started the
 shift over. Those four were fixed the same day. The fifth, being a few dollars short between shifts
-with no lender in reach, is Mike's to decide.
+with no lender in reach, went to Mike, who gave it a
+hesitant yes the same evening ("Although I guess, yeah, let's do it"; decision 111).
