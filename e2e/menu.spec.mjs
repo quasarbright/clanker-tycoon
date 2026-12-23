@@ -49,8 +49,8 @@ test("a run saves itself: Continue picks it up at the board, and mid-quarter at 
   await signLicense(page, "Tinplate Goods", "Ana");
   await page.reload();
   expect(await menuCards(page)).toEqual(["continue", "new", "tutorial"]);
-  await expect(page.locator('[data-menu="continue"]')).toContainText("Tinplate Goods · Ana");
-  await expect(page.locator('[data-menu="continue"]')).toContainText("Quarter 1 · $100");
+  await expect(page.locator('[data-menu="continue"]')).toContainText("Tinplate Goods, quarter 1");
+  await expect(page.locator('[data-menu="continue"]')).toContainText("quarter 1, $100");
   await page.click('[data-menu="continue"]');
   await expect(page.locator("#boardScreen")).toBeVisible();
   // Into a quarter with a robot who has instructions, then one shift played.
@@ -97,7 +97,7 @@ test("Load lists every run; the trash asks Delete or Keep, and Delete shreds the
   const tab = page.locator(".ct-file").first().locator(".ct-file-tab");
   const fits = await tab.evaluate((t) => { const r = t.getBoundingClientRect(), o = t.querySelector(".o").getBoundingClientRect(), n = t.querySelector(".n"); return { owner: o.right <= r.right && o.width > 0, cut: n.scrollWidth > n.clientWidth }; });
   expect(fits).toEqual({ owner: true, cut: true });
-  await expect(tab.locator(".o")).toHaveText("\u00a0· Mike");
+  await expect(tab.locator(".o")).toHaveText(", Mike");
   await page.evaluate(() => { const r = ct.listRuns()[0]; localStorage.setItem("clanker-tycoon:runs", JSON.stringify(Object.fromEntries(ct.listRuns().slice(1).map((x) => [x.id, x])))); ct.openLoad(); });
   // All files one size, in one row.
   const boxes = await page.locator(".ct-file").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }));
@@ -155,4 +155,18 @@ test("a new run never brings the last run's robots onto its floor", async ({ pag
   await page.locator("[data-contract]").first().click();
   await page.click("#boardGo");
   expect(await page.evaluate(() => ct.game.workers.length)).toBe(0);
+});
+
+test("a browser that can't draw 3D says so instead of showing an empty page", async ({ page }) => {
+  await page.addInitScript(() => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { return /webgl/.test(kind) ? null : real.call(this, kind, ...a); }; });
+  await page.goto("/");
+  await expect(page.locator("#no3d")).toBeVisible();
+  await expect(page.locator("#startScreen")).toBeHidden();
+});
+
+test("every second shift of a quarter is a night shift, in looks only", async ({ page }) => {
+  await page.goto("/");
+  const seen = [];
+  for (const id of ["plan-ready", "plan-night"]) { await page.goto(`/?case=${id}`); await expect(page.locator(`body[data-case="${id}"]`)).toBeAttached(); seen.push(await page.evaluate(() => document.body.classList.contains("night"))); }
+  expect(seen).toEqual([false, true]);
 });

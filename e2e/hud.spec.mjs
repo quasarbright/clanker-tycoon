@@ -12,14 +12,18 @@ test("the shift header has room: funds clear of the contracts row, nothing scrol
     await page.click(`[data-contract="${small}"]`);
     await page.click("#boardGo");
     await page.evaluate(() => document.fonts.ready);
-    const gap = await page.evaluate(() => {
-      const top = document.querySelector(".ct-top").getBoundingClientRect(), cash = document.querySelector(".ct-cash").getBoundingClientRect();
-      const orders = document.querySelector(".ct-orders").getBoundingClientRect();
-      return { above: cash.top - top.top, below: orders.top - cash.bottom, scrolls: document.documentElement.scrollHeight > innerHeight };
+    const m = await page.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect();
+      const row = [...document.querySelectorAll(".ct-top-btns > *, .ct-order-row > *, .ct-top > .ct-pill:not([hidden])")].map(box).filter((r) => r.width).sort((p, q) => p.left - q.left);
+      return { heights: new Set(row.map((r) => Math.round(r.height))).size, top: Math.min(...row.map((r) => r.top)),
+        gap: Math.min(...row.slice(1).map((r, i) => r.left - row[i].right)), side: (box(document.querySelector(".ct-side")).left || innerWidth) - row.at(-1).right,
+        scrolls: document.documentElement.scrollHeight > innerHeight };
     });
-    expect(gap.above, `${size.width}: space above the shift line`).toBeGreaterThanOrEqual(10);
-    expect(gap.below, `${size.width}: space between funds and the contracts row`).toBeGreaterThanOrEqual(10);
-    expect(gap.scrolls).toBe(false);
+    expect(m.heights, `${size.width}: everything in the bar is one height`).toBe(1);
+    expect(m.top, `${size.width}: space above`).toBeGreaterThanOrEqual(10);
+    expect(m.gap, `${size.width}: space between`).toBeGreaterThanOrEqual(6);
+    expect(m.side, `${size.width}: clear of the crew panel`).toBeGreaterThanOrEqual(10);
+    expect(m.scrolls).toBe(false);
   }
 });
 
@@ -37,66 +41,37 @@ test("painting by hand offers only the colors the order still needs", async ({ p
   expect(await page.evaluate(() => ct.paintChoices("red"))).toEqual(["blue", "green"]);
 });
 
-test("a crate is drawn as a crate: the X-braced case, no colored dots like a box", async ({ page }) => {
+test("everything at a station sits on it, each in its own spot, empty, half full or full (Mike: \"the Assembler is a grid\")", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => ct.license("Clank & Sons", "Mike"));
   await page.evaluate(() => ct.goLevel(7));
-  await page.evaluate(() => { ct.biz.money = 900; ct.buy("assembler"); ct.renderBoard(); });
-  const [small] = await page.locator("[data-contract]").evaluateAll((els) => els.map((e) => e.dataset.contract));
-  await page.click(`[data-contract="${small}"]`);
+  await page.evaluate(() => { ct.biz.money = 900; ct.buy("assembler"); ct.buy("bigpack"); ct.buy("bigbins"); ct.renderBoard(); });
+  await page.locator("[data-contract]").first().click();
   await page.click("#boardGo");
-  await page.evaluate(() => { ct.begin(); const g = ct.game; g.stations.ASSEMBLE.push({ id: ++g.ids, kind: "crate" }); g.version++; ct.step(0.02); });
-  const crate = page.locator('.ct-st[data-key="ASSEMBLE"] .ct-crate');
-  await expect(crate).toHaveCount(1);
-  await expect(crate.locator("svg")).toHaveCount(1);
-  await expect(crate.locator("i")).toHaveCount(0);
-  // Being assembled, it's the same drawing appearing, not a different crate (Mike: "we just agreed on the crate art").
-  await page.evaluate(() => { const g = ct.game; g.stations.ASSEMBLE.push({ id: ++g.ids, kind: "crate", building: { start: g.t, until: g.t + 3 } }); g.version++; ct.step(0.02); });
-  const svgs = await page.locator('.ct-st[data-key="ASSEMBLE"] .ct-crate').evaluateAll((els) => els.map((e) => [...e.querySelectorAll("svg")].map((s) => s.outerHTML)));
-  expect(svgs).toHaveLength(2);
-  expect(new Set(svgs.flat()).size).toBe(1);
-  // Two boxes and two crates sit on one row in the Assembler (review desk).
-  await page.evaluate(() => { const g = ct.game; for (const c of ["red", "blue"]) g.stations.ASSEMBLE.unshift({ id: ++g.ids, kind: "box", colors: [c, c, c] }); g.version++; ct.step(0.02); });
-  const tops = await page.locator('.ct-st[data-key="ASSEMBLE"] .ct-cell > *').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  expect(tops).toHaveLength(4);
-  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(10);
+  await page.evaluate(() => { ct.begin(); ct.scene.world.settle(); });
+  const kinds = { box: ["box", "box", "box", "box", "box", "box"], mixed: ["box", "crate"], crate: ["crate", "crate", "crate", "crate", "crate", "crate"], widget: Array(9).fill("widget"), ten: Array(10).fill("widget") };
+  for (const [key, list] of [["ASSEMBLE", "mixed"], ["ASSEMBLE", "box"], ["ASSEMBLE", "crate"], ["PACK", "box"], ["PACK", "widget"], ["BIN_1", "ten"]]) {
+    await page.evaluate(({ key, list }) => {
+      const g = ct.game;
+      g.stations[key] = list.map((kind) => ({ id: ++g.ids, kind, ...(kind === "box" ? { colors: ["red", "red", "red"] } : kind === "widget" ? { color: "red" } : {}) }));
+      g.version++; ct.step(0);
+    }, { key, list: kinds[list] });
+    await page.waitForTimeout(400); // each hops into place
+    const r = await page.evaluate((key) => {
+      const m = ct.scene.factory.mach[key].position, at = ct.game.stations[key].map((it) => ct.scene.factory.items.get(it.id).o.position);
+      return { spots: new Set(at.map((p) => `${p.x.toFixed(2)},${p.z.toFixed(2)}`)).size, on: at.every((p) => Math.abs(p.x - m.x) < 1 && Math.abs(p.z - m.z) < 0.68), clickable: document.querySelectorAll(`.ct-st[data-key="${key}"] [data-pick]`).length };
+    }, key);
+    expect(r, `${key} with ${list}`).toEqual({ spots: kinds[list].length, on: true, clickable: kinds[list].length });
+  }
 });
 
-test("the Assembler is a grid: six equal cells in one row, a box and a crate the same size, empty, half full or full (Mike)", async ({ page }) => {
+test("working alone: once the shift runs there's no empty crew panel and nobody to yell to", async ({ page }) => {
   await page.goto("/");
-  await page.evaluate(() => ct.license("Clank & Sons", "Mike"));
-  await page.evaluate(() => ct.goLevel(7));
-  await page.evaluate(() => { ct.biz.money = 900; ct.buy("assembler"); ct.renderBoard(); });
-  const [small] = await page.locator("[data-contract]").evaluateAll((els) => els.map((e) => e.dataset.contract));
-  await page.click(`[data-contract="${small}"]`);
+  await page.evaluate(() => { ct.license("Clank & Sons", "Mike"); ct.goLevel(7); });
+  await page.locator("[data-contract]").first().click();
   await page.click("#boardGo");
   await page.evaluate(() => ct.begin());
-  const fill = (kinds) => page.evaluate((kinds) => {
-    const g = ct.game;
-    g.stations.ASSEMBLE = kinds.map((k, i) => k === "crate" ? { id: ++g.ids, kind: "crate" } : { id: ++g.ids, kind: "box", colors: Array(3).fill(["red", "blue", "green"][i % 3]) });
-    g.version++; ct.step(0.02);
-  }, kinds);
-  for (const kinds of [[], ["box", "crate"], ["box", "box", "box", "box", "box", "box"], ["box", "box", "box", "crate", "crate", "crate"]]) {
-    await fill(kinds);
-    const r = await page.locator('.ct-st[data-key="ASSEMBLE"]').evaluate((st) => {
-      const box = st.getBoundingClientRect(), cells = [...st.querySelectorAll(".ct-st-items > .ct-cell")].map((e) => e.getBoundingClientRect());
-      const things = [...st.querySelectorAll(".ct-cell > *")].map((e) => e.getBoundingClientRect());
-      const sizes = (rs) => new Set(rs.map((i) => `${Math.round(i.width)}x${Math.round(i.height)}`)).size;
-      return { cells: cells.length, rows: new Set(cells.map((i) => Math.round(i.top))).size, cellSizes: sizes(cells), items: things.length, itemSizes: things.length ? sizes(things) : 1,
-        inside: cells.every((c) => c.left >= box.left && c.right <= box.right) };
-    });
-    expect(r).toEqual({ cells: 6, rows: 1, cellSizes: 1, items: kinds.length, itemSizes: 1, inside: true });
-  }
-  // Every station on the floor is one size, full or empty, and its cells are the Assembler's size:
-  // Pack with six boxes, bins with ten things (piles of two), Supply, the Dock.
-  await page.evaluate(() => { const g = ct.game; g.stations.PACK = Array.from({ length: 6 }, () => ({ id: ++g.ids, kind: "box", colors: ["red", "red", "red"] }));
-    for (const k of Object.keys(g.stations)) if (k.startsWith("BIN")) g.stations[k] = Array.from({ length: 10 }, (_, i) => i % 2 ? { id: ++g.ids, kind: "box", colors: ["blue", "blue", "blue"] } : { id: ++g.ids, kind: "widget", color: "red" });
-    g.version++; ct.step(0.02); });
-  const floor = await page.evaluate(() => {
-    const sts = [...document.querySelectorAll(".ct-st")].map((e) => e.getBoundingClientRect());
-    const cells = [...document.querySelectorAll(".ct-cell")].map((e) => e.getBoundingClientRect());
-    const rows = [...document.querySelectorAll(".ct-st-items")].map((e) => new Set([...e.children].map((c) => Math.round(c.getBoundingClientRect().top))).size);
-    return { sizes: new Set(sts.map((r) => `${Math.round(r.width)}x${Math.round(r.height)}`)).size, cellSizes: new Set(cells.map((r) => `${Math.round(r.width)}x${Math.round(r.height)}`)).size, maxRows: Math.max(...rows) };
-  });
-  expect(floor).toEqual({ sizes: 1, cellSizes: 1, maxRows: 1 });
+  await expect(page.locator(".ct-side")).toBeHidden();
+  await expect(page.locator("#yellForm")).toBeHidden();
+  await expect(page.locator("#hands")).toBeVisible();
 });

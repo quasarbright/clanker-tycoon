@@ -17,6 +17,8 @@ async function toPlan(page, { buy = [] } = {}) {
   return errors;
 }
 const center = async (loc) => { const r = await loc.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+/** The camera glides up over the floor; wait for it to stop before measuring anything. */
+const settled = (page) => page.evaluate(() => { ct.scene.world.settle(); ct.step(0); });
 async function dragTo(page, from, to) {
   const a = await center(from), b = await center(to);
   await page.mouse.move(a.x, a.y); await page.mouse.down();
@@ -58,6 +60,7 @@ test("drag from storage to a slot, drag onto a taken slot to swap, Done keeps th
   await page.click("#editFloorBtn");
   await expect(page.locator("body")).toHaveClass(/is-editing/);
   await expect(page.locator("#goBtn")).toBeHidden();
+  await settled(page);
   await expect(page.locator(".ct-slot")).toHaveCount(8);
   await expect(page.locator(".ct-stored")).toContainText("Paint");
   await expect(page.locator(".ct-stored")).toContainText("New");
@@ -98,8 +101,11 @@ test("drag from storage to a slot, drag onto a taken slot to swap, Done keeps th
   expect(L.pack).toEqual({ x: 34, y: 56 });
   // Same crew, same instructions, on the new floor.
   expect(await page.evaluate(() => ct.game.workers.map((w) => [w.id, !!w.ast, w.orders]))).toEqual([["blip", true, "carry reds"]]);
-  const [px, py] = await page.evaluate(() => { const el = document.querySelector('.ct-st[data-key="PACK"]'); return [el.style.left, el.style.top]; });
-  expect([px, py]).toEqual(["34%", `${(56 / 64) * 100}%`]);
+  // Pack's element is over the 3D machine, which stands where the layout says.
+  await expect.poll(() => page.evaluate(() => {
+    const r = document.querySelector('.ct-st[data-key="PACK"]').getBoundingClientRect(), at = ct.scene.at(34, 56, 0.4);
+    return at.x > r.left && at.x < r.right && at.y > r.top && at.y < r.bottom;
+  })).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -144,11 +150,11 @@ test("before Start, drag a station straight on the floor with no editor open: Su
   await supply.hover();
   await expect(supply.locator(".ct-quick-handle")).toBeVisible();
   await expect(supply.locator(".ct-move-tip")).toBeVisible();
-  // The handle sits above the card's edge, clear of the station's name (Pam).
-  const [hb, lb] = await Promise.all([supply.locator(".ct-quick-handle").boundingBox(), supply.locator(".ct-st-label").boundingBox()]);
-  expect(hb.y + hb.height).toBeLessThanOrEqual(lb.y);
+  // The handle sits at the corner, clear of the station's name in the middle (Pam).
+  const [hb, lb] = await Promise.all([supply.locator(".ct-quick-handle").boundingBox(), supply.boundingBox()]);
+  expect(hb.x).toBeGreaterThan(lb.x + lb.width * 0.75);
   await expect(supply.locator(".ct-move-tip")).toHaveText("Drag to move");
-  expect(await supply.evaluate((el) => getComputedStyle(el).borderColor)).toBe(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--accent").trim()).then((hex) => {
+  expect(await supply.evaluate((el) => getComputedStyle(el, "::before").borderColor)).toBe(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--accent").trim()).then((hex) => {
     const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`;
   }));
   // The Dock and your desk are bolted down: nothing to grab.

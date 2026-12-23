@@ -48,7 +48,7 @@ function send(res, status, body, type = "application/json") {
 // The newest modification time of the game's files. A tab compares it with what it loaded, so a
 // tab left open across an update says so instead of quietly running old code.
 async function gameVersion() {
-  const files = ["index.html", ...(await readdir(path.join(ROOT, "src"))).map((f) => path.join("src", f))];
+  const files = ["index.html", "gallery.html", "style.css", ...(await readdir(path.join(ROOT, "src"))).map((f) => path.join("src", f))];
   const times = await Promise.all(files.map((f) => stat(path.join(ROOT, f)).then((s) => s.mtimeMs, () => 0)));
   return Math.max(...times);
 }

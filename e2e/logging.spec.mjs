@@ -81,10 +81,10 @@ test("moving before Start logs a start_nudge; start_blocked only for a real bloc
   await page.click("#boardGo");
   expect(await page.evaluate(() => ct.startBlocker())).toBe(null);
   await page.keyboard.press("d");
-  await page.click("#floor", { position: { x: 40, y: 40 } });
+  await page.click("#floor", { position: { x: 40, y: 300 } });
   // A robot with no instructions really does block Start.
   await page.evaluate(() => { ct.biz.crew = ["blip"]; ct.biz.money = 300; ct.hire("blip"); });
-  await page.click("#floor", { position: { x: 40, y: 40 } }); // (Blip's chat has the keyboard now)
+  await page.click("#floor", { position: { x: 40, y: 300 } }); // (Blip's chat has the keyboard now)
   await flush(page);
   await expect.poll(() => lines.filter((l) => l.type.startsWith("start_")).length).toBe(3);
   const starts = lines.filter((l) => l.type.startsWith("start_")).map((l) => [l.type, l.via, !!l.why]);

@@ -13,7 +13,7 @@
 // `tools/playlog.mjs` reads either kind and prints a shift's or a run's timeline.
 
 const params = new URLSearchParams(location.search);
-const enabled = !navigator.webdriver || params.has("playlog");
+const enabled = (!navigator.webdriver || params.has("playlog")) && !params.has("case"); // the gallery's staged screens aren't play
 const onLocalhost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 const session = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "-" + Math.random().toString(36).slice(2, 6);
 let attempts = 0;

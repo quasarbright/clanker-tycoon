@@ -6,7 +6,8 @@
     "acorn": "8.14.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@playwright/test": "1.63.0",
+    "three": "^0.159.0"
   },
   "scripts": {
     "test": "npm run test:unit && npm run test:e2e",

@@ -20,6 +20,7 @@ const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 /** The page's outside files, and what stands in for each when it can't be fetched. */
 export const STAND_INS = [
   { url: "https://cdn.jsdelivr.net/npm/acorn@*/dist/acorn.mjs", file: here("../node_modules/acorn/dist/acorn.mjs"), type: "text/javascript" },
+  { url: "https://cdn.jsdelivr.net/npm/three@*/build/three.module.min.js", file: here("../node_modules/three/build/three.module.min.js"), type: "text/javascript" },
   { url: "https://quasarbright.github.io/sketches/shared/cohesion.js", file: here("vendor/cohesion.js"), type: "text/javascript" },
   { url: "https://quasarbright.github.io/sketches/shared/cohesion.css", file: here("vendor/cohesion.css"), type: "text/css" },
   // The stylesheet can be reachable while the font files aren't (as in a cloud session), so it
@@ -51,10 +52,13 @@ export async function offlineRoutes(target, { offline = false } = {}) {
   }
 }
 
+/** Headless Chromium has no graphics card, so the 3D floor needs its software renderer. */
+export const GL_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+
 /** Launch Chromium and open the game, ready to play. */
 export async function openGame(url = "http://localhost:8473/", { viewport = { width: 1440, height: 900 }, headless = true } = {}) {
   const { chromium } = require("playwright");
-  const browser = await chromium.launch({ headless });
+  const browser = await chromium.launch({ headless, args: GL_ARGS });
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   await offlineRoutes(context);
   const page = await context.newPage();

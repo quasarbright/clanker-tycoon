@@ -5,7 +5,7 @@ import { test, expect } from "./fixtures.mjs";
 /** Open the page, watch the console, and open level 7's board, at quarter `q` + 1 (0: the first). */
 async function openBoard(page, q = 0, crew = ["blip", "pip"]) {
   const errors = [];
-  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errors.push(m.text()); });
+  page.on("console", (m) => { if ((m.type() === "error" || m.type() === "warning") && !m.text().includes("GL Driver Message")) errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await page.evaluate(() => ct.license("Clank & Sons", "Mike")); // skip the license (its own test below)
@@ -334,11 +334,8 @@ test("on the floor you wear the newspaper photo's hard hat over a robot's face",
   await page.locator("[data-contract]").first().click();
   await page.click("#boardGo");
   await page.evaluate(() => ct.hire("blip"));
-  // Only the hat comes from the photo; your eyes stay a robot's eyes (Mike: "keep the eyes the same as the robots").
-  await expect(page.locator(".ct-bot.is-you .ct-owner-hat .dome")).toHaveCount(1);
-  await expect(page.locator(".ct-bot.is-you .ct-owner .eye, .ct-bot.is-you .ct-owner .smile")).toHaveCount(0);
-  await expect(page.locator(".ct-bot.is-you .ct-bot-eyes")).toHaveCount(1);
-  await expect(page.locator(".ct-bot:not(.is-you) .ct-owner")).toHaveCount(0);
+  // You're the owner model (a hard hat over the same eyes the robots have), and nobody else is.
+  await expect.poll(() => page.evaluate(() => [...ct.scene.factory.bots].map(([id, b]) => [id, b.look === "you"]))).toEqual([["you", true], ["blip", false]]);
 });
 
 test("robots put on the shift don't start on top of you or each other, next shift too", async ({ page }) => {
@@ -438,7 +435,7 @@ test("reading and thinking look the same everywhere: the word, no dots, no speec
   await expect(page.locator(".ct-bubble")).toHaveCount(0);
   await expect(page.locator(".ct-bot-busy")).toHaveText("thinking");
   // Under the robot's name, clear of the speech bubble and the stations above.
-  const [tag, name] = await page.evaluate(() => [".ct-bot-busy", ".ct-bot-name"].map((s) => document.querySelector(s).getBoundingClientRect().top));
+  const [tag, name] = await page.evaluate(() => [".ct-bot-busy", ".ct-bot:not(.is-you) .ct-bot-name"].map((s) => document.querySelector(s).getBoundingClientRect().top));
   expect(tag).toBeGreaterThan(name);
   await expect(page.locator("#crewReady .ct-busy")).toHaveText("thinking");
   await expect(page.locator(".ct-chip .ct-busy").first()).toHaveText("Thinking");
@@ -688,14 +685,16 @@ test("Pam's review of the license: long names fit, the lender waits for the stam
     const fits = await page.locator(sel).evaluate((el) => {
       const c = document.createElement("canvas").getContext("2d"), cs = getComputedStyle(el);
       c.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      return c.measureText(el.value.toUpperCase()).width <= el.clientWidth;
+      return c.measureText(el.value).width <= el.clientWidth;
     });
     expect(fits, sel).toBe(true);
   }
   await page.click("#licenseGo");
   await expect(page.locator("#licenseLender")).toHaveText(`"Lovely name. I'll remember it."`);
   await expect(page.locator("#boardScreen")).toBeVisible();
-  await expect(page.locator("#pauseBtn")).toBeVisible(); // the HUD comes back
+  await page.locator("[data-contract]").first().click();
+  await page.click("#boardGo");
+  await expect(page.locator("#pauseBtn")).toBeVisible(); // the HUD comes back with the floor
 });
 
 test("Pam's review of the front page: a long name fits the paper, curly quotes, a zero case, a quiet floor (decision 74)", async ({ page }) => {
@@ -719,7 +718,7 @@ test("reputation on the board: pips under Funds, struck full numbers with the ho
   await expect(page.locator("#bizRep .ct-rep-text")).toHaveText("3 of 3 · offers at 100%");
   // Green at full reputation (Mike), gold once it drops.
   await expect(page.locator("#bizRep")).toHaveClass(/is-full/);
-  expect(await page.locator("#bizRep .ct-pie circle.full").first().evaluate((c) => getComputedStyle(c).fill)).toBe("rgb(95, 208, 138)");
+  expect(await page.locator("#bizRep .ct-pie circle.full").first().evaluate((c) => getComputedStyle(c).fill)).toBe("rgb(12, 116, 67)");
   await expect(page.locator(".ct-struck")).toHaveCount(0); // nothing is lowered at full reputation
   await expect(page.locator("#missLine")).toHaveText("Miss any contract: −1 reputation");
   const gains = await page.locator("[data-contract] .ct-rep-gain").allTextContents();
@@ -760,7 +759,7 @@ test("the recap stamps each contract and moves reputation; at zero the front pag
   await expect(page.locator(".ct-stamp")).toHaveText(["Shipped +⅔", "Missed −1"]);
   // They land like the license's stamp, one after another (Mike).
   const anim = await page.locator(".ct-stamp").evaluateAll((els) => els.map((e) => { const cs = getComputedStyle(e); return [cs.animationName, cs.animationDelay]; }));
-  expect(anim).toEqual([["stampIn", "0.45s"], ["stampIn", "0.9s"]]);
+  expect(anim).toEqual([["thunkIn", "0.45s"], ["thunkIn", "0.9s"]]);
   await expect(page.locator(".ct-recap-rep .ct-pie")).toHaveCount(6); // before → after
   await expect(page.locator(".ct-recap-next")).toHaveText("Next quarter: offers at 60% of size and pay"); // 4 + 2 − 3 = 3: one pip
   await page.click('[data-go="board"]');
@@ -799,12 +798,12 @@ test("struck box counts are as big as the counts beside them (Pam)", async ({ pa
 });
 
 test("money is green, costs and losses red, everywhere (Mike, decision 82)", async ({ page }) => {
-  const GREEN = "rgb(95, 208, 138)", RED = "rgb(255, 138, 128)";
+  const GREEN = "rgb(12, 116, 67)", RED = "rgb(192, 44, 39)";
   const color = (sel) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).color);
   await openBoard(page, LONG);
   expect(await color("#bizMoney")).toBe(GREEN); // Funds on the board
   expect(await color("#bizCrewCost .ct-loss")).toBe(RED); // what the crew costs
-  expect(await color("[data-contract] .ct-offer-pay")).toBe(GREEN); // contract pay
+  expect(await color("[data-contract]:enabled .ct-offer-pay")).toBe(GREEN); // contract pay
   await pickSide(page);
   await page.click("#boardGo");
   expect(await color("#labor")).toBe(GREEN); // Funds on the floor

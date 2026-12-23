@@ -7,6 +7,8 @@ import { offlineRoutes } from "../tools/playtest-browser.mjs";
 export const test = base.extend({
   context: async ({ context }, use) => {
     await offlineRoutes(context);
+    // Software 3D is slow, so tests draw a small floor once a second. Where things are is still exact.
+    await context.addInitScript(() => { window.ctSlowDraw = 1000; });
     await use(context);
   },
 });

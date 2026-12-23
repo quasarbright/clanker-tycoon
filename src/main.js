@@ -1,10 +1,10 @@
-// The game screen. Phases: menu (pick a level) → plan (hire, write instructions) → run → end.
+// The game screen: everything over the 3D floor, which scene.js draws. Phases: menu (pick a level) → plan (hire, write instructions) → run → end.
 // You're on the floor yourself: walk with WASD / arrow keys or by clicking, and use the action bar
 // (or Space and number keys) at a station. Shipping pays; with money you hire robots, give them
 // instructions, and they do the work too. A level ends when today's order is filled.
 import {
-  newGame, step, resume, setProgram, setNow, goToDesk, atDesk, addWorker, removeWorker, playerGo, playerWalkTo,
-  playerSteer, playerDo, orderLineText, actProgress, boxProgress, hasAttr, STATIONS, DESK, RULES, COLORS, supplyColors, capOf, kindOf, CRATE,
+  newGame, step, applyLayout, resume, setProgram, setNow, goToDesk, atDesk, addWorker, removeWorker, playerGo, playerWalkTo,
+  playerSteer, playerDo, orderLineText, actProgress, STATIONS, RULES, COLORS, capOf, kindOf, CRATE,
 } from "./sim.js";
 import { CANDIDATES, SKILLS, ATTRIBUTES, compile, respond, misfit, ownerName } from "./brains.js";
 import { fitsContracts } from "./dryrun.js";
@@ -14,7 +14,10 @@ import { getKey, setKey, signIn, finishSignIn } from "./openrouter-auth.js";
 import { WORDS, applyWords, aloneLine } from "./words.js";
 import { startShift, logEvent, downloadLog } from "./playlog.js";
 import { SLOTS, ANCHORS, NEVER_STORED, inSlot, place, store, keepInStorage, placeLeftovers } from "./floor.js";
-import { headLooks, toolLooks, faceHTML, ownerHeadSVG, ownerHatSVG, ownerPhoto } from "./looks.js";
+import { ownerHeadSVG, ownerPhoto } from "./looks.js";
+import { pic, faceHTML } from "./pictures.js";
+import { scene } from "./scene.js";
+import { demoGame, DEMO_LEVEL } from "./demo.js";
 import { newQuarter, shiftPayroll, payShift, closeShift, nextShift, restartShift, money, signed as signedText, shippedOf, shiftCost } from "./quarter.js";
 import { LENDER, payBackOf, SHOP, shiftsOf, shiftsText, newBusiness, board, hasMachine, missingFor, trainableNow, canAdd, floorLevel, buy, owns, quarterLevel, payouts, settle, borrow, repayOf, forecast, debtOf, shareOf,
   RECRUITS, recruitPrice, TRAIN_PRICE, OPENS, isOpen, justOpened, TRAINABLE, TRAINABLE_ATTRS, robotOf, recruit, train, recruitOffers, machineOffers, crewCost,
@@ -75,24 +78,22 @@ function countsLine(counts, done, shiftsLeft) {
  * look for where it sits.
  */
 function robotCard(r, { cls = "", blurb = true, action = "", extra = "" } = {}) {
-  return `<div class="ct-robot ${cls}" style="--c:${r.color}">
+  return `<div class="ct-robot ${cls}">
     ${faceHTML(r)}<div class="ct-robot-info"><div><b>${r.name}</b> <span class="ct-wage">$${r.wage}/shift</span></div>${skillBadges(r)}${blurb ? `<div class="ct-robot-blurb">${r.blurb}</div>` : ""}</div>
     ${action ? `<div class="ct-robot-act">${action}</div>` : ""}${extra}
   </div>`;
 }
 
+/** What an order's color looks like: a taped box, a crate, or a loose widget. */
+const goodsPic = (color, loose = false) => (color === "crate" ? pic.crate() : loose ? pic.widget(color === "any" ? "red" : color) : pic.box(color === "any" ? "red" : color));
 /**
- * An order ticket: three dots of the color (one for loose widgets) and a count, the same
- * everywhere (the floor, the end cards, the board). Options: `cls`, `tip` (a tooltip), `pay` (a
- * contract's pay, shown after the count; `paid` checks it), `loose` (widgets, not boxes).
+ * An order ticket: a picture of what to ship and a count, the same everywhere (the floor, the end
+ * cards, the board). Options: `cls`, `tip` (a tooltip), `pay` (a contract's pay, shown after the
+ * count; `paid` checks it), `loose` (widgets, not boxes).
  */
 function ticketHTML(color, count, { cls = "", tip = "", pay = null, paid = false, loose = false } = {}) {
-  const dot = `<span class="ct-dot ${color === "any" ? "c-any" : `c-${color}`}"></span>`;
-  // A crate (decision 85) is a red, a blue and a green box together.
-  const icon = color === "crate" ? `<span class="ct-ticket-dots is-crate">${CRATE.map((c) => `<span class="ct-dot c-${c}"></span>`).join("")}</span>`
-    : loose ? dot : `<span class="ct-ticket-dots">${dot.repeat(3)}</span>`;
   const money = pay == null ? "" : `<span class="ct-ticket-money">${paid ? CHECK : ""}$${pay}</span>`;
-  return `<span class="ct-ticket ${cls}" ${tip ? `data-tooltip="${tip}"` : ""}>${icon}<span class="ct-ticket-pay">${count}</span>${money}</span>`;
+  return `<span class="ct-ticket ${cls}" data-goods="${color}" ${tip ? `data-tooltip="${tip}"` : ""}><img src="${goodsPic(color, loose)}" alt="${color === "crate" ? "Crates" : `${color} ${loose ? "widgets" : "boxes"}`}"><span class="ct-ticket-pay">${count}</span>${money}</span>`;
 }
 
 // ---------- the web build: an OpenRouter key (decision #65) ----------
@@ -153,21 +154,20 @@ function setPhase(p) {
 // Continue (the newest saved run), New Run, Load (more than one run on file) and Tutorial. Level
 // select is gone; tests open a level with ct.level(n) or ?level=n.
 
-const MENU_CHEVRON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
 const TRASH = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
 /** What a saved run shows: its quarter, funds and reputation, as they'll be when you continue. */
 const runFacts = (run) => ({ quarter: run.biz.quarters + 1, funds: Math.floor(run.play && !run.play.over ? run.play.quarter.money : run.biz.money), rep: run.biz.rep ?? REP.max });
-const menuCard = (go, kicker, title, line, extra = "") => `<button class="ct-menu-card ${extra}" data-menu="${go}"><span><span class="ct-menu-kicker">${kicker}</span><span class="ct-menu-title">${title}</span><span class="ct-menu-line">${line}</span></span>${MENU_CHEVRON}</button>`;
+const menuCard = (go, img, title, line, tip = "") => `<button class="ct-menu-card" data-menu="${go}" ${tip ? `data-tooltip="${tip}"` : ""}><img src="${img}" alt=""><span><span class="ct-menu-title">${title}</span><span class="ct-menu-line">${line}</span></span></button>`;
 
 function renderMenu() {
   const runs = listRuns(), last = runs[0];
   const f = last && runFacts(last);
   $("#menuCards").innerHTML = [
-    last && menuCard("continue", `On file · ${escapeHTML(last.name)} · ${escapeHTML(last.owner)}`, "Continue",
-      `Quarter ${f.quarter} · $${f.funds.toLocaleString("en-US")} · ${piesHTML(f.rep)} · saved ${savedAgo(last.savedAt).toLowerCase()}`, "is-continue"),
-    menuCard("new", "Form 7-B", "New Run", `Sign a fresh business license. You start with $${START_MONEY} and nobody else.`),
-    runs.length > 1 && menuCard("load", "Filing cabinet", "Load a Run", `${runs.length} businesses on file.`),
-    menuCard("tutorial", "Training manual", "Tutorial", "Walk, pack, instruct a robot, paint. Four short lessons."),
+    last && menuCard("continue", pic.truck(), "Continue", `${escapeHTML(last.name)}, quarter ${f.quarter}, $${f.funds.toLocaleString("en-US")}`,
+      `${escapeHTML(last.owner)}'s run: reputation ${pipsText(f.rep)} of 3, saved ${savedAgo(last.savedAt).toLowerCase()}`),
+    menuCard("new", pic.you(), "New Run", `You start with $${START_MONEY} and nobody else.`),
+    runs.length > 1 && menuCard("load", pic.crate(), "Load a Run", `${runs.length} businesses on file.`),
+    menuCard("tutorial", pic.robot(CANDIDATES[0]), "Tutorial", "Walk, pack, instruct a robot, paint."),
   ].filter(Boolean).join("");
   $$("#menuCards [data-menu]").forEach((b) => b.addEventListener("click", () => {
     const go = b.dataset.menu;
@@ -191,6 +191,32 @@ function showMenu() {
   $("#lessonBar").hidden = true;
   document.body.classList.remove("is-quiet");
   $("#startScreen").classList.remove("is-hidden");
+  showDemo("menu");
+}
+
+// ---------- what the 3D view shows ----------
+let demo = null; // the crew at work behind the menu (demo.js)
+/** Behind the menu and the filing cabinet: a factory that's already running. */
+function showDemo(shot, now = false) {
+  demo ??= demoGame();
+  applyLayout(DEMO_LEVEL.positions);
+  setNight(false);
+  scene.factory.hidePeople = false;
+  if (scene.factory.s !== demo) scene.show(demo, DEMO_LEVEL, { name: listRuns()[0]?.name });
+  scene.aim(shot, now);
+}
+/** Behind the license and the board: your own floor, with nobody on it. */
+function showOwnFloor(shot) {
+  setNight(false);
+  const L = { ...BUSINESS, ...floorLevel(biz) };
+  scene.show(newGame(L, []), L, { name: biz.name, owner: biz.owner });
+  scene.factory.hidePeople = true;
+  scene.aim(shot);
+}
+/** Every second shift of a quarter is a night shift. Only the look changes. */
+function setNight(on) {
+  document.body.classList.toggle("night", on);
+  scene.night(on);
 }
 
 /** New Run: the first one plays the tutorial first (with Skip Tutorial), after that the license. */
@@ -272,13 +298,13 @@ function fileHTML(run, asking) {
   const f = runFacts(run), name = escapeHTML(run.name), owner = escapeHTML(run.owner);
   const body = asking
     ? `<div class="ct-file-ask"><b>Delete this run?</b><p>${name} closes for good. There's no getting it back.</p></div>
-       <div class="ct-file-btns is-confirm"><button class="ct-btn is-delete" data-del>Delete</button><button class="ct-btn is-keep" data-keep>Keep</button></div>`
+       <div class="ct-file-btns is-confirm"><button class="ct-btn is-delete" data-del>Delete</button><button class="ct-btn is-quiet is-keep" data-keep>Keep</button></div>`
     : `<dl class="ct-file-rows"><dt>Quarter</dt><dd>${f.quarter}</dd><dt>${WORDS.funds}</dt><dd class="is-money">$${f.funds.toLocaleString("en-US")}</dd>
        <dt>Reputation</dt><dd>${piesHTML(f.rep)}</dd><dt>Last saved</dt><dd>${savedAgo(run.savedAt)}</dd></dl>
-       <div class="ct-file-btns"><button class="ct-btn is-gold" data-go>Continue</button><button class="ct-btn ct-file-trash" data-trash aria-label="Delete" data-tooltip="Delete">${TRASH}</button></div>`;
+       <div class="ct-file-btns"><button class="ct-btn is-gold" data-go>Continue</button><button class="ct-btn is-quiet ct-file-trash" data-trash aria-label="Delete" data-tooltip="Delete">${TRASH}</button></div>`;
   // Only the business name shortens on the tab; the owner always shows (Pam).
-  return `<div class="ct-file-tab"><span class="n">${name}</span><span class="o">&nbsp;· ${owner}</span></div><div class="ct-file-folder"><div class="ct-file-paper">
-    ${asking ? "" : ""}<div class="ct-file-name">${name}</div><div class="ct-file-owner">${owner}</div>${body}</div></div>`;
+  return `<div class="ct-file-tab"><span class="n">${name}</span><span class="o">, ${owner}</span></div><div class="ct-file-folder"><div class="ct-file-paper">
+    <div class="ct-file-name">${name}</div><div class="ct-file-owner">${owner}</div>${body}</div></div>`;
 }
 let asking = null; // the run whose Delete is being confirmed
 function renderLoad() {
@@ -297,6 +323,7 @@ function openLoad() {
   asking = null;
   logEvent(null, "load_open", { runs: listRuns().length });
   $("#startScreen").classList.add("is-hidden");
+  scene.aim("load");
   renderLoad();
   $("#loadScreen").classList.remove("is-hidden");
 }
@@ -367,136 +394,95 @@ function openLevelById(n) {
 
 // ---------- building the floor ----------
 
-const PLAYER = { id: "you", name: "You", color: "#f4f1e8" };
+// Everything on the floor is drawn in 3D (scene.js). What you can click, drag, point at or read there
+// is an ordinary element laid over it, and placeFloor() keeps each one where its 3D thing is.
 
-function makeBot(id, name, color, isYou, hire) {
+/** The element for someone on the floor: their name, and whatever pops up over them. */
+function makeBot(id, name, isYou) {
   const bot = document.createElement("div");
   bot.className = "ct-bot" + (isYou ? " is-you" : "");
-  bot.style.setProperty("--c", color);
-  // A robot's skills and attributes show on them (looks.js): tools in hand, glasses, a bolt.
-  const looks = hire ? headLooks(hire) + toolLooks(hire) : "";
-  const hat = isYou ? ownerHatSVG() : "";
-  bot.innerHTML = `<div class="ct-bot-head">${hat}<div class="ct-bot-eyes"><i></i><i></i></div>${looks}<div class="ct-bot-held"></div></div><div class="ct-bot-bar"><i></i></div><div class="ct-bot-name">${name}</div>`;
+  bot.innerHTML = `<div class="ct-bot-under"><div class="ct-bot-name">${name}</div><div class="ct-bot-bar"><i></i></div></div>`;
   floor.append(bot);
   ui.bots[id] = bot;
   return bot;
 }
+const underBot = (id) => ui.bots[id]?.querySelector(".ct-bot-under");
 
-// What the supply gives out, said plainly with the colors: "● red, never runs out".
-function supplyHint() {
-  const dot = (c) => `<span class="ct-dot c-${c}"></span>`;
-  return `${supplyColors(level).map((c) => `${dot(c)} ${c}`).join(", ")}, never runs out`;
-}
-
-/** A station's tile at floor position `at` (the floor and the editor draw the same tile). */
-function stationEl(key, at) {
-  const st = STATIONS[key];
+/** A station's element: its name, how full it is, and a spot on each thing in it that you can pick up. */
+function stationEl(key) {
   const el = document.createElement("div");
   el.className = "ct-st";
   el.dataset.key = key;
-  el.style.left = `${at.x}%`; el.style.top = `${(at.y / 64) * 100}%`;
-  const cap = ["PACK", "PAINT", "BIN", "ASSEMBLE"].includes(kindOf(key)) ? capOf(level, key) : null;
-  const hint = key === "DOCK" ? (level.ship === "widgets" ? "ship widgets here" : "ship boxes here") : key === "SUPPLY" ? supplyHint() : STATION_HINTS[key];
-  if (key === "SUPPLY") el.dataset.tooltip = "Raw widgets. Take as many as you like; it never runs out.";
-  el.innerHTML = `<div class="ct-st-label"><span>${st.label}</span><span class="ct-st-cap"></span></div><div class="ct-st-hint">${hint}</div><div class="ct-st-items"></div>`
-    + (wears(key) ? `<div class="ct-wear" data-tooltip="Wear. At 100% the machine stops until someone with Repair services it."><i></i></div>` : "");
-  el.dataset.cap = cap ?? "";
+  el.dataset.cap = ["PACK", "PAINT", "BIN", "ASSEMBLE"].includes(kindOf(key)) ? capOf(level, key) : "";
+  el.innerHTML = `<div class="ct-st-label ct-sr">${STATIONS[key].label}</div><div class="ct-st-items"></div>`;
   return el;
+}
+/** What pointing at a station says: what it's for, how full it is, how worn it is. */
+function stationTip(key) {
+  if (key === "SUPPLY") return "Raw widgets. Take as many as you like; it never runs out.";
+  const hint = key === "DOCK" ? (level.ship === "widgets" ? "ship widgets here" : "ship boxes here") : STATION_HINTS[key];
+  const n = capOf(level, key), full = ["PACK", "PAINT", "BIN", "ASSEMBLE"].includes(kindOf(key)) ? `. ${game.stations[key].length} of ${n} places used` : "";
+  const wear = wears(key) ? `. ${Math.round(game.wear[key])}% worn; at 100% it stops until someone with Repair services it` : "";
+  return `${STATIONS[key].label}: ${hint}${full}${wear}.`;
 }
 
 function buildFloor() {
-  floor.querySelectorAll(".ct-st, .ct-desk, .ct-bot, .ct-float, .ct-truckbay").forEach((el) => el.remove());
+  floor.querySelectorAll(".ct-st, .ct-desk, .ct-bot, .ct-float").forEach((el) => el.remove());
   ui.stations = {}; ui.bots = {};
-  for (const key of level.stations) {
-    const el = stationEl(key, STATIONS[key]);
-    floor.append(el);
-    ui.stations[key] = el;
-  }
-  // The main line, drawn between the tiles, through whichever stations this level has.
-  // Through the Assembler only when the quarter has crates to make.
-  const crates = level.order.some((l) => l.color === "crate");
-  const line = ["SUPPLY", "PAINT", "PACK", ...(crates ? ["ASSEMBLE"] : []), "DOCK"].filter((k) => level.stations.includes(k));
-  const seg = (a, b) => {
-    const A = STATIONS[a], B = STATIONS[b];
-    const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy);
-    // leave the tiles: how far along the line before it exits a 15×10 tile
-    const out = Math.min(dx ? 7.5 / Math.abs(dx / len) : 1e9, dy ? 5 / Math.abs(dy / len) : 1e9) + 1;
-    const x1 = A.x + (dx / len) * out, y1 = A.y + (dy / len) * out;
-    const x2 = B.x - (dx / len) * (out + 2.4), y2 = B.y - (dy / len) * (out + 2.4);
-    if (len - 2 * out - 2.4 < 4) return ""; // neighbors: no room for an arrow, just a stub
-    // A line that would run under another station isn't drawn: half an arrow peeking out between
-    // tiles reads as broken (Pam). Only lines with a clear run get one, all with arrowheads.
-    const blocked = level.stations.some((k) => k !== a && k !== b && Array.from({ length: 21 }, (_, i) => i / 20)
-      .some((t) => Math.abs(x1 + (x2 - x1) * t - STATIONS[k].x) < 8.5 && Math.abs(y1 + (y2 - y1) * t - STATIONS[k].y) < 6));
-    if (blocked) return "";
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#arrowhead)"/>`;
-  };
-  $("#lineArrows").innerHTML = line.slice(1).map((k, i) => seg(line[i], k)).join("");
-  const desk = document.createElement("div");
+  for (const key of level.stations) floor.append(ui.stations[key] = stationEl(key));
+  const desk = ui.desk = document.createElement("div");
   desk.className = "ct-desk";
-  desk.style.left = `${DESK.x}%`; desk.style.top = `${(DESK.y / 64) * 100}%`;
-  desk.textContent = "Your desk";
-  // Loading bay above the dock. The bay clips the truck so it drives off the edge of the floor.
-  const bay = document.createElement("div");
-  bay.className = "ct-truckbay";
-  bay.style.top = `${((STATIONS.DOCK.y - 15) / 64) * 100}%`;
-  bay.innerHTML = `<div class="ct-truck">
-    <svg viewBox="0 0 48 24" aria-hidden="true">
-      <rect x="1" y="3" width="30" height="14" rx="1.5" fill="#6b7280"/>
-      <rect x="3" y="5" width="26" height="10" rx="1" fill="#4b5260"/>
-      <path d="M32 7h8l6 6v4H32z" fill="#f2c230"/>
-      <path d="M36 9h4l3.5 4H36z" fill="#1b1f24"/>
-      <rect x="0" y="16" width="47" height="2.5" rx="1" fill="#2c323a"/>
-      <circle cx="9" cy="19.5" r="3.2" fill="#121417" stroke="#5b6072" stroke-width="1.4"/>
-      <circle cx="23" cy="19.5" r="3.2" fill="#121417" stroke="#5b6072" stroke-width="1.4"/>
-      <circle cx="40" cy="19.5" r="3.2" fill="#121417" stroke="#5b6072" stroke-width="1.4"/>
-    </svg>
-    <div class="ct-truck-cargo"></div>
-  </div>`;
-  floor.append(bay);
+  desk.innerHTML = `<span class="ct-sr">Your desk</span>`;
   floor.append(desk);
-  makeBot("you", PLAYER.name, PLAYER.color, true);
-  for (const w of game.workers) makeBot(w.id, w.hire.name, w.hire.color, false, w.hire).addEventListener("click", (e) => { e.stopPropagation(); focusCard(w); });
+  makeBot("you", "You", true);
+  for (const w of game.workers) makeBot(w.id, w.hire.name, false).addEventListener("click", (e) => { e.stopPropagation(); focusCard(w); });
   lastVersion = -1;
 }
 
-// The crate Mike picked (review "crate-look", option 1, Pam's mock): dark planks in a heavy frame,
-// an X brace across the front, metal corner plates, and the three colors on a small paper tag.
-// Drawn in the mock's own pixels (88 × 72), wider and taller than a box.
-const CRATE_SVG = `<svg viewBox="0 0 88 72" aria-hidden="true">
-  <rect width="88" height="72" rx="4" fill="#3a2210"/>
-  <rect x="6" y="6" width="76" height="60" fill="#6b4520"/>
-  <rect x="6" y="6" width="76" height="4" fill="#8a5a2c"/><rect x="6" y="62" width="76" height="4" fill="#8a5a2c"/>
-  <rect x="6" y="6" width="4" height="60" fill="#8a5a2c"/><rect x="78" y="6" width="4" height="60" fill="#8a5a2c"/>
-  <path d="M6 6L82 66M82 6L6 66" stroke="#3a2210" stroke-width="10"/>
-  <path d="M6 6L82 66M82 6L6 66" stroke="#8a5a2c" stroke-width="7"/>
-  <g fill="#9aa0a8" stroke="#4a4a4a" stroke-width="1.5"><rect x="6" y="6" width="13" height="13"/><rect x="69" y="6" width="13" height="13"/>
-  <rect x="6" y="53" width="13" height="13"/><rect x="69" y="53" width="13" height="13"/></g>
-  <rect x="15" y="24" width="58" height="23" rx="5" fill="#efe6cf" stroke="#3a2210" stroke-width="2.5"/>
-  <rect x="22" y="29.5" width="12" height="12" rx="2" fill="#e05a47"/><rect x="38" y="29.5" width="12" height="12" rx="2" fill="#4a86e8"/><rect x="54" y="29.5" width="12" height="12" rx="2" fill="#4caf6a"/></svg>`;
-// The Assembler holds up to six boxes and crates on one row: once they'd overflow its tile, the
-// whole row shrinks to fit instead of wrapping to a second row (widths in --u, from index.html).
-// What a station holds sits in one row of identical cells, the same size on every station (Mike,
-// 2026-11-21: "almost grid-like with shit having the same height and/or width"). A station with a
-// capacity shows a cell per place, empty ones too, so it never overflows: full takes nothing more.
-// Past CELLS places (Bigger bins' 10), each cell holds a pile of two. Supply, which never runs out,
-// shows a cell per widget waiting there.
-const CELLS = 6;
-function cellsHTML(items, cap) {
-  const per = cap > CELLS ? Math.ceil(cap / CELLS) : 1, n = cap ? Math.ceil(cap / per) : Math.min(items.length, CELLS);
-  return Array.from({ length: n }, (_, i) => {
-    const pile = items.slice(i * per, i * per + per);
-    return `<span class="ct-cell${pile.length > 1 ? " is-pile" : ""}">${pile.map((it) => itemHTML(it, true)).join("")}</span>`;
-  }).join("");
+/** Put an element over `r` (screen px), touching the page only when it moved. */
+function put(el, r, z) {
+  const sig = `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.w)},${Math.round(r.h)},${z}`;
+  if (el._put === sig) return;
+  el._put = sig;
+  Object.assign(el.style, { left: `${Math.round(r.x)}px`, top: `${Math.round(r.y)}px`, width: `${Math.round(r.w)}px`, height: `${Math.round(r.h)}px`, zIndex: z });
 }
-const itemHTML = (it, clickable = false) => it.kind === "crate"
-  // One crate drawing in every state (Mike): while it's being assembled, the same crate appears
-  // left to right over its own faint outline, like a box filling in at Pack.
-  ? `<span class="ct-crate${it.building ? " is-building" : ""}" data-id="${it.id ?? ""}"${clickable && !it.building ? ` data-pick="crate"` : ""}>${it.building ? `<span class="ct-crate-ghost">${CRATE_SVG}</span><span class="ct-crate-reveal">${CRATE_SVG}</span>` : CRATE_SVG}</span>`
-  : it.kind === "box"
-  ? `<span class="ct-box${it.building ? " is-building" : ""}" data-id="${it.id ?? ""}"${clickable && !it.building ? ` data-pick="box"` : ""}>${it.building ? `<span class="ct-box-fill"></span>` : ""}${it.colors.map((c) => `<i class="c-${c}"></i>`).join("")}</span>`
-  : `<span class="ct-dot c-${it.color}" data-id="${it.id ?? ""}"${clickable ? ` data-pick="${it.color}"` : ""}></span>`;
+const layer = (z) => 100 + Math.round(z * 10); // nearer the camera is on top
+/** Every element on the floor goes where its 3D thing is on the screen now. */
+function placeFloor() {
+  for (const [key, el] of Object.entries(ui.stations)) {
+    const r = scene.machine(key);
+    if (!r) continue;
+    const y = Math.min(r.top, r.y); // its sign counts as part of it
+    put(el, { x: r.x, y, w: r.w, h: r.y + r.h - y }, layer(r.z));
+    for (const spot of el.querySelectorAll("[data-pick]")) {
+      const i = scene.item(+spot.dataset.id);
+      if (i) put(spot, { x: i.x - r.x - i.r, y: i.y - y - i.r, w: i.r * 2, h: i.r * 2 }, 1);
+    }
+  }
+  if (ui.desk) put(ui.desk, scene.desk(), 60);
+  for (const [id, el] of Object.entries(ui.bots)) {
+    const r = scene.person(id), b = scene.factory.bots.get(id);
+    if (!r) continue;
+    put(el, r, layer(r.z) + 3);
+    b.mark = ui.thinking[id] ? "?" : null;
+  }
+  scene.factory.sel = phase === "plan" || phase === "run" ? ui.open : null;
+  if (editing) $$("#slots .ct-slot").forEach((el, i) => put(el, scene.slot(i), 1));
+  placeSwapHint();
+  placeActions();
+}
+/** What you can do where you're standing floats over your head. */
+function placeActions() {
+  const acts = $("#hands .ct-hands-acts");
+  const r = acts && scene.person("you");
+  if (!r) return;
+  const w = acts.offsetWidth, right = $(".ct-side").getBoundingClientRect().left || innerWidth;
+  const x = Math.max(12, Math.min(right - w - 12, r.x + r.w / 2 - w / 2)), y = Math.max(84, r.y - acts.offsetHeight - 16);
+  acts.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+}
 
+/** The spots on a station's things: click one to walk there and pick that up. */
+const picksHTML = (items) => items.filter((it) => !it.building).map((it) => `<span data-id="${it.id}" data-pick="${it.kind === "widget" ? it.color : it.kind}"></span>`).join("");
 
 // ---------- moving yourself ----------
 
@@ -515,9 +501,10 @@ floor.addEventListener("click", (e) => {
     playerGo(game, st.dataset.key, then);
     return;
   }
-  if (e.target.closest(".ct-bot, .ct-desk, .ct-coach")) return;
-  const r = floor.getBoundingClientRect(), k = r.width / 100;
-  playerWalkTo(game, (e.clientX - r.left) / k, (e.clientY - r.top) / k);
+  if (e.target.closest(".ct-bot, .ct-desk")) return;
+  const { x, y } = scene.floorAt(e.clientX, e.clientY);
+  if (x < 0 || x > 100 || y < 0 || y > 64) return; // outside the building
+  playerWalkTo(game, x, y);
 });
 
 const keysDown = new Set();
@@ -569,6 +556,7 @@ function begin({ force = false } = {}) {
   hear([{ sound: "whistle", x: 50 }]);
   keepTyped();
   buildCrew(); // drop the Let go buttons and the Hire row
+  scene.aim("floor");
 }
 $("#goBtn").addEventListener("click", () => begin());
 // In a quarter, the budget has to cover the crew's pay for the shift before it starts.
@@ -617,9 +605,16 @@ function renderReady() {
       : level.pool.length ? `<span class="ct-planbar-note">${WORDS.schedule} your crew for this shift and give them instructions first. Start begins the clock; the schedule is set then.</span>` : "";
     return;
   }
-  el.innerHTML = game.workers.map((w) => {
-    const [st, cls] = cardState(w);
-    return `<span class="ct-ready ${cls}" style="--c:${w.hire.color}"><i class="ct-face"></i><b>${w.hire.name}</b> ${cls === "is-busy" ? busyHTML(st.toLowerCase()) : st.toLowerCase()}</span>`;
+  // Robots in the same state share one line: "Pip, Vex need instructions".
+  const groups = new Map();
+  for (const w of game.workers) {
+    const [st, cls] = cardState(w), key = `${cls} ${st}`;
+    if (!groups.has(key)) groups.set(key, { st: st.toLowerCase(), cls, crew: [] });
+    groups.get(key).crew.push(w.hire);
+  }
+  el.innerHTML = [...groups.values()].map(({ st, cls, crew }) => {
+    const text = crew.length > 1 ? st.replace(/^needs /, "need ") : st;
+    return `<span class="ct-ready ${cls}"><span class="ct-ready-faces">${crew.map((h) => faceHTML(h)).join("")}</span><span><b>${crew.map((h) => h.name).join(", ")}</b> ${cls === "is-busy" ? busyHTML(text) : text}</span></span>`;
   }).join("");
 }
 /** By Start, in a quarter: this shift's crew pay, the budget after it, and whether shifts like it
@@ -704,17 +699,18 @@ function renderHands() {
   const busy = p.act && p.act.kind !== "moveTo" && p.act.kind !== "walkTo";
   const acts = playerActions();
   const where = p.station ? STATIONS[p.station].label : null;
-  const holding = p.holding ? (p.holding.kind === "box" ? "a box" : `a ${p.holding.color} widget`) : "nothing";
+  const holding = p.holding ? (p.holding.kind === "widget" ? `a ${p.holding.color} widget` : `a ${p.holding.kind}`) : "nothing";
   const sig = `${p.station}|${holding}|${busy}|${acts.map((a) => a.label).join(",")}`;
   if (sig === lastHands) return;
   lastHands = sig;
   const head = `<span class="ct-hands-where"><b>You</b>${where ? ` at ${where}` : ""}, holding ${holding}</span>`;
-  let body;
-  if (busy) body = `<span class="ct-hands-note">Working…</span>`;
-  else if (acts.length) body = acts.map((a, i) => `<button class="ct-btn ${i === 0 && !a.disabled ? "is-gold" : ""}" type="button" data-act="${i}" ${a.disabled ? "disabled" : ""}>${a.label}${a.disabled ? "" : `<kbd>${i === 0 ? "Space" : i + 1}</kbd>`}</button>`).join("");
-  else if (!where) body = `<span class="ct-hands-note">Walk to a station: click it, or use WASD / arrow keys.</span>`;
-  else body = `<span class="ct-hands-note">Nothing to do here right now.</span>`;
-  $("#hands").innerHTML = head + `<span class="ct-hands-acts">${body}</span>`;
+  let body = "", note = "";
+  if (busy) note = "Working…";
+  else if (acts.length) body = acts.map((a, i) => `<button class="ct-btn ${i === 0 && !a.disabled ? "is-gold" : "is-white"}" type="button" data-act="${i}" ${a.disabled ? "disabled" : ""}>${a.label}${a.disabled ? "" : `<kbd>${i === 0 ? "Space" : i + 1}</kbd>`}</button>`).join("");
+  else if (!where) note = "Walk to a station: click it, or use WASD / arrow keys.";
+  else note = "Nothing to do here right now.";
+  $("#hands").innerHTML = `<span class="ct-pill ct-hands-pill"><img src="${pic.you()}" alt=""><span>${head}${note ? `<span class="ct-hands-note">${note}</span>` : ""}</span></span>${body ? `<span class="ct-hands-acts">${body}</span>` : ""}`;
+  placeActions();
   $("#hands").querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => {
     const act = playerActions()[+b.dataset.act];
     if (act && !act.disabled) doAct(act);
@@ -725,7 +721,7 @@ function renderHands() {
 
 // "No skills" only when there's nothing else to show: a robot with a trait shows the trait.
 const skillBadges = (h) => `<div class="ct-skills">${h.skills.length
-  ? h.skills.map((k) => `<span class="ct-skill" data-tooltip="${SKILLS[k].label}: ${SKILLS[k].tip}">${SKILLS[k].label}</span>`).join("")
+  ? h.skills.map((k) => `<span class="ct-skill" data-tooltip="${SKILLS[k].label}: ${SKILLS[k].tip}"><img src="${pic.tool(k)}" alt="">${SKILLS[k].label}</span>`).join("")
   : h.attributes?.length ? "" : `<span class="ct-skill is-none" data-tooltip="No skills: carries things between stations, but can't pack, paint or repair.">No skills</span>`}${
   (h.attributes ?? []).map((k) => `<span class="ct-skill is-attr" data-tooltip="${ATTRIBUTES[k].label}: ${ATTRIBUTES[k].tip}">${ATTRIBUTES[k].label}</span>`).join("")}</div>`;
 
@@ -791,7 +787,9 @@ function buildCrew() {
   ui.open = open ?? game.workers[0]?.id ?? null;
   lastList = "";
   buildChat();
-  $(".ct-side").hidden = !game.workers.length && !level.pool.length;
+  // Working alone: no crew to list once the shift runs, and nobody to yell to.
+  $(".ct-side").hidden = !game.workers.length && !canHire();
+  $("#yellForm").hidden = !game.workers.length;
 }
 
 /** Open a worker's conversation, saving what you'd typed in the one you leave. */
@@ -830,7 +828,7 @@ function renderList() {
   // shift starts.
   const cands = canHire() ? openCandidates() : [];
   list.innerHTML = (rows.length ? `<div class="ct-list-head"><span class="ct-label">Crew</span><span class="ct-wage">$${payroll()} a shift</span></div>` : "")
-    + rows.map((r) => `<button type="button" class="ct-convo ${ui.open === r.w.id ? "is-open" : ""} ${atDesk(r.w) ? "is-waiting" : ""}" data-open="${r.w.id}" style="--c:${r.w.hire.color}">
+    + rows.map((r) => `<button type="button" class="ct-convo ${ui.open === r.w.id ? "is-open" : ""} ${atDesk(r.w) ? "is-waiting" : ""}" data-open="${r.w.id}">
         ${r.unread ? `<span class="ct-unread" aria-label="unread"></span>` : ""}
         ${faceHTML(r.w.hire)}<b>${r.w.hire.name}</b>
         <span class="ct-chip ${r.cls}">${r.cls === "is-ok" ? CHECK : r.cls === "is-bad" ? ALERT : ""}${r.cls === "is-busy" ? busyHTML(r.st) : r.st}</span>
@@ -841,7 +839,7 @@ function renderList() {
         // In a quarter you can't hire past what the budget covers for this shift.
         const broke = cantAfford(c);
         const tip = broke ? `With ${c.name} the crew would cost $${payroll() + c.wage} for the shift, and you have ${money(quarter.money)}.` : "";
-        return robotCard(c, { cls: "ct-cand", action: `<button class="ct-btn ct-small-btn" type="button" data-hire="${c.id}" ${broke ? "disabled" : ""} ${tip ? `data-tooltip="${tip}"` : ""}>${words().hire}</button>${broke ? shortNoteFor(payroll() + c.wage, quarter.money) : ""}` });
+        return robotCard(c, { cls: "ct-cand", action: `<button class="ct-btn is-gold ct-small-btn" type="button" data-hire="${c.id}" ${broke ? "disabled" : ""} ${tip ? `data-tooltip="${tip}"` : ""}>${words().hire}</button>${broke ? shortNoteFor(payroll() + c.wage, quarter.money) : ""}` });
       }).join("") : "");
   list.hidden = !list.innerHTML;
   list.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => openChat(b.dataset.open)));
@@ -855,13 +853,12 @@ function buildChat() {
   const back = `<button class="ct-back" type="button" data-back>${BACK}Crew</button>`;
   if (w) {
     const h = w.hire;
-    box.style.setProperty("--c", h.color);
     box.innerHTML = `
       <div class="ct-chat-head">
         ${back}${faceHTML(h)}
         <div class="ct-chat-who"><b>${h.name}</b><span class="ct-wage">$${h.wage}/shift</span></div>
         <span class="ct-pips"></span>
-        ${started ? "" : `<button class="ct-btn ct-small-btn ct-off-btn" type="button" data-fire>${words().fire}</button>`}
+        ${started ? "" : `<button class="ct-btn is-quiet ct-small-btn ct-off-btn" type="button" data-fire>${words().fire}</button>`}
       </div>
       <p class="ct-blurb">${h.blurb}</p>
       ${skillBadges(h)}
@@ -908,6 +905,7 @@ function buildChat() {
 // Clicking a robot: highlight it, and open its conversation.
 function highlight(w) {
   for (const [id, b] of Object.entries(ui.bots)) b.classList.toggle("is-selected", id === w.id);
+  scene.factory.sel = w.id;
 }
 function focusCard(w) {
   openChat(w.id);
@@ -1060,7 +1058,7 @@ function showBusy(w) {
   const on = !!(w.compiling || ui.thinking[w.id]);
   let tag = bot.querySelector(".ct-bot-busy");
   if (!on) { tag?.remove(); return; }
-  if (!tag) { tag = document.createElement("div"); tag.className = "ct-bot-busy ct-busy"; bot.append(tag); }
+  if (!tag) { tag = document.createElement("div"); tag.className = "ct-bot-busy ct-busy"; underBot(w.id).append(tag); }
   tag.textContent = busyWord(w);
 }
 
@@ -1138,6 +1136,8 @@ async function giveInstructions(w, text) {
 
 /** You said something to a worker ("message"), or yelled to the floor ("yell"). Always answered. */
 function message(w, kind, text) {
+  const b = scene.factory.bots.get(w.id);
+  if (b) b.jump = 1; // they hear you
   if (kind === "message") logLine(w, "you", text);
   else logLine(w, "you", text, "yell");
   // You answered: someone waiting at your desk stays for the rest of the conversation.
@@ -1239,7 +1239,8 @@ function bubble(w, text, { thinking = false, problem = false, hold = false } = {
   clearBubble(w);
   const b = document.createElement("div");
   b.className = "ct-bubble" + (thinking ? " is-thinking" : "") + (problem ? " is-problem" : "");
-  if (w.x > 72) b.classList.add("is-right"); else if (w.x < 26) b.classList.add("is-left");
+  const r = scene.person(w.id), right = $(".ct-side").getBoundingClientRect().left || innerWidth;
+  if (r && r.x > right - 190) b.classList.add("is-right"); else if (r && r.x < 150) b.classList.add("is-left");
   // Bubbles stay short so neighbors don't cover each other; the floor radio has the whole line.
   b.textContent = text.length > 90 ? `${text.slice(0, 87).replace(/\s+\S*$/, "")}…` : text;
   bot.append(b);
@@ -1268,25 +1269,15 @@ function oops(w, text) {
   const el = document.createElement("div");
   el.className = "ct-oops";
   el.textContent = text;
-  bot.append(el);
+  underBot(w.id).append(el);
   ui.oopsTimers[w.id] = setTimeout(() => el.remove(), 2200);
 }
-// The truck at the dock: whatever ships goes in the back, it drives off, and the next one backs in.
-// Two quick shipments in a row just restart the trip with the newest load.
-function haul(item) {
-  const truck = $(".ct-truck", floor);
-  if (!truck) return;
-  $(".ct-truck-cargo", truck).innerHTML = itemHTML(item);
-  truck.classList.remove("is-hauling");
-  void truck.offsetWidth; // restart the animation
-  truck.classList.add("is-hauling");
-}
-
-function floater(text, x, y, scrap) {
+/** A word that floats up from a spot on the screen (px). */
+function floater(text, at, bad) {
   const el = document.createElement("div");
-  el.className = "ct-float" + (scrap ? " is-scrap" : "");
+  el.className = "ct-float" + (bad ? " is-scrap" : "");
   el.textContent = text;
-  el.style.left = `${x}%`; el.style.top = `${(y / 64) * 100}%`;
+  el.style.left = `${at.x}px`; el.style.top = `${at.y}px`;
   floor.append(el);
   setTimeout(() => el.remove(), 1700);
 }
@@ -1329,6 +1320,7 @@ for (const kind of ["pointerdown", "keydown"]) document.addEventListener(kind, (
 function handleEvents() {
   hear(eventCues(game, game.events));
   for (const ev of game.events.splice(0)) {
+    scene.factory.event(ev);
     if (ev.type !== "say") { const { type, t, ...rest } = ev; logEvent(t, "sim", { event: type, ...rest }); }
     const w = ev.worker && worker(ev.worker);
     switch (ev.type) {
@@ -1348,11 +1340,10 @@ function handleEvents() {
         if (w) w.now = null;
         break;
       case "worn":
-        floater("worn out", STATIONS[ev.station ?? "PAINT"].x, STATIONS[ev.station ?? "PAINT"].y - 8, true);
+        { const at = STATIONS[ev.station ?? "PAINT"]; floater("Worn out", scene.at(at.x, at.y, 2.2), true); }
         break;
       case "ship": {
-        floater(ev.matched ? "+1" : "not ordered", STATIONS.DOCK.x, STATIONS.DOCK.y - 8, !ev.matched);
-        haul(ev.item === "widget" ? { kind: "widget", color: ev.colors[0] } : ev.item === "crate" ? { kind: "crate" } : { kind: "box", colors: ev.colors });
+        floater(ev.matched ? "Shipped" : "Not ordered", scene.at(107, STATIONS.DOCK.y, 2.1), !ev.matched); // over the truck
         break;
       }
       case "gaveUp": clearBubble(w); clearDesk(w); logLine(w, "sys", "Gave up waiting at your desk and went back to work."); break;
@@ -1397,32 +1388,10 @@ function waitingFor(w) {
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 function render() {
-  const k = floor.clientWidth / 100;
-  floor.style.setProperty("--u", `${k}px`);
-  const everyone = [game.player, ...game.workers];
-  // Robots standing in the same spot spread out side by side.
-  const spots = new Map();
-  for (const w of everyone) {
-    const key = `${Math.round(w.x / 3)},${Math.round(w.y / 3)}`;
-    if (!spots.has(key)) spots.set(key, []);
-    spots.get(key).push(w);
-  }
-  const spreads = new Map();
-  for (const group of spots.values()) group.forEach((w, i) => spreads.set(w, (i - (group.length - 1) / 2) * 6.5));
-  for (const w of everyone) {
+  placeFloor();
+  for (const w of [game.player, ...game.workers]) {
     const bot = ui.bots[w.id];
     if (!bot) continue;
-    const x = Math.min(96, Math.max(4, w.x + (spreads.get(w) ?? 0)));
-    bot.style.transform = `translate(${x * k}px, ${w.y * k}px)`;
-    // Moving since last frame turns a Fast robot's wheels, backwards when heading left.
-    const dx = w.x - (bot._x ?? w.x), dy = w.y - (bot._y ?? w.y);
-    const moving = Math.hypot(dx, dy) > 1e-3;
-    if (moving !== bot._moving) { bot.classList.toggle("is-moving", moving); bot._moving = moving; }
-    if (moving && Math.abs(dx) > 1e-3) bot.classList.toggle("is-backwards", dx < 0);
-    bot._x = w.x; bot._y = w.y;
-    const held = w.holding ? itemHTML(w.holding) : "";
-    if (bot._held !== held) { bot.querySelector(".ct-bot-held").innerHTML = held; bot._held = held; }
-    // Anything that takes time shows how far along it is (waiting fills toward giving up).
     // Work that takes time fills a bar. Waiting on something at a station says so in words instead.
     const pr = actProgress(game, w);
     const working = pr && !pr.waiting;
@@ -1433,7 +1402,7 @@ function render() {
     if (bot._wait !== wait) {
       bot._wait = wait;
       bot.querySelector(".ct-wait")?.remove();
-      if (wait) bot.insertAdjacentHTML("beforeend", `<div class="ct-wait">${HOURGLASS}<span>waiting for</span>${wait}</div>`);
+      if (wait) underBot(w.id).insertAdjacentHTML("beforeend", `<div class="ct-wait">${HOURGLASS}<span>waiting for</span>${wait}</div>`);
     }
     if (w.isPlayer) continue;
     if (!atDesk(w) && w._wasAtDesk) clearBubble(w);
@@ -1443,29 +1412,17 @@ function render() {
   if (game.version !== lastVersion) {
     lastVersion = game.version;
     for (const [key, el] of Object.entries(ui.stations)) {
-      const items = game.stations[key];
-      const row = el.querySelector(".ct-st-items");
-      row.innerHTML = cellsHTML(items, +el.dataset.cap);
-      el.querySelector(".ct-st-cap").textContent = el.dataset.cap ? `${items.length}/${el.dataset.cap}` : "";
+      if (!editing) el.querySelector(".ct-st-items").innerHTML = picksHTML(game.stations[key]);
+      if (!el.classList.contains("is-quick")) el.dataset.tooltip = stationTip(key);
       if (wears(key)) {
-        el.querySelector(".ct-wear i").style.transform = `scaleX(${game.wear[key] / 100})`;
-        el.classList.toggle("is-worn", game.wear[key] >= 100);
+        const worn = game.wear[key] >= 100;
+        el.classList.toggle("is-worn", worn);
+        el.querySelector(".ct-worn")?.remove();
+        if (worn) el.insertAdjacentHTML("beforeend", `<span class="ct-worn">Worn out</span>`);
       }
     }
   }
   for (const [key, el] of Object.entries(ui.stations)) el.classList.toggle("is-here", game.player.station === key && !game.player.act);
-  // Boxes being packed fill in.
-  for (const fill of floor.querySelectorAll(".ct-box.is-building .ct-box-fill")) {
-    const id = +fill.parentElement.dataset.id;
-    const box = Object.values(game.stations).flat().find((i) => i.id === id);
-    if (box) fill.style.transform = `scaleX(${boxProgress(game, box)})`;
-  }
-  // Crates being assembled appear the same way, as the finished crate.
-  for (const reveal of floor.querySelectorAll(".ct-crate.is-building .ct-crate-reveal")) {
-    const id = +reveal.parentElement.dataset.id;
-    const crate = Object.values(game.stations).flat().find((i) => i.id === id);
-    if (crate) reveal.style.clipPath = `inset(0 ${(1 - boxProgress(game, crate)) * 100}% 0 0)`;
-  }
   // In a quarter: the money left (the crew's pay comes out at Start). Otherwise what the crew costs.
   // At the end of a business quarter it's the budget after the clients pay, the same as the card.
   const labor = quarter ? money(quarter.money + (quarter.payout ?? 0)) : `$${started ? game.laborCost : payroll()}`;
@@ -1475,7 +1432,7 @@ function render() {
   const clock = left == null ? fmtTime(game.t) : `${fmtTime(Math.ceil(left))} left`;
   if (clock !== lastClock) {
     lastClock = clock;
-    $("#clock").textContent = clock;
+    $("#clock").innerHTML = clock.replace(" left", "<small> left</small>");
     $("#clock").classList.toggle("is-low", left != null && left <= 10);
   }
   renderReady();
@@ -1517,8 +1474,7 @@ function renderCoach() {
   else if (cantDo) text = `${cantDo.hire.name} can't do their instructions; their chat says why.`;
   const el = $("#coach");
   if (el._text !== text) { el.innerHTML = text; el._text = text; }
-  // On a business floor the slots fill the middle and bottom; the coach takes the free left column.
-  el.classList.toggle("is-column", !!level.positions);
+  el.hidden = !text;
 }
 
 function frame(now) {
@@ -1526,7 +1482,10 @@ function frame(now) {
   lastFrame = now;
   if (game && phase === "run" && started && !paused && !game.over) { step(game, dt); hear(footstepCues(game, feet)); handleEvents(); snapshot(); }
   else feet.clear(); // paused or between shifts: nobody's mid-stride
-  if (game) render();
+  const behindMenu = scene.factory.s === demo && demo;
+  if (behindMenu) { step(demo, dt); for (const ev of demo.events.splice(0)) scene.factory.event(ev); }
+  scene.frame(dt, !!behindMenu || (phase === "run" && started && !paused && !game?.over));
+  if (game && phase !== "menu") render();
   requestAnimationFrame(frame);
 }
 
@@ -1578,6 +1537,9 @@ function openLevel(L, { again = false, shift = "restart", keepCrew = false, rela
   keysDown.clear();
   ui.open = null;
   $(".ct-side").classList.remove("is-chat");
+  scene.show(game, L, { name: L.contracts ? biz?.name : "Training", owner: L.owner });
+  scene.factory.hidePeople = false;
+  setNight(!!quarter && quarter.shift % 2 === 0);
   buildFloor();
   buildCrew();
   // In a quarter, which shift this is, big enough to see at a glance, with a pip per shift.
@@ -1594,6 +1556,7 @@ function openLevel(L, { again = false, shift = "restart", keepCrew = false, rela
   setPhase("plan");
   renderFloorEdit();
   showLesson(L);
+  scene.aim("floor");
   if (L.contracts) saveNow();
 }
 
@@ -1615,8 +1578,8 @@ function endLevel() {
   const btns = [];
   if (next) btns.push(`<button class="ct-btn is-gold" data-go="next">Next: ${next.name}</button>`);
   if (finish) btns.push(`<button class="ct-btn is-gold" data-go="finish">Finish Tutorial</button>`);
-  btns.push(`<button class="ct-btn ${next || finish ? "" : "is-gold"}" data-go="again">Try again</button>`);
-  btns.push(`<button class="ct-btn" data-go="menu">${WORDS.mainMenu}</button>`);
+  btns.push(`<button class="ct-btn ${next || finish ? "is-quiet" : "is-gold"}" data-go="again">Try again</button>`);
+  btns.push(`<button class="ct-btn is-quiet" data-go="menu">${WORDS.mainMenu}</button>`);
   $("#endBtns").innerHTML = btns.join("");
   $("#endBtns").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.go === "next") openLevel(next);
@@ -1624,7 +1587,6 @@ function endLevel() {
     else if (b.dataset.go === "again") openLevel(level, { again: true });
     else showMenu();
   }));
-  $("#endScreen .ct-mascot").hidden = false;
   $("#endScreen").classList.remove("is-hidden");
 }
 
@@ -1671,13 +1633,12 @@ function endQuarterShift() {
   const btns = won || last
     ? [["new", "Try again", true], ...(won ? [] : [["restart", WORDS.replayShift]])]
     : [["next", "Next shift", true], ["restart", WORDS.replayShift]];
-  $("#endBtns").innerHTML = btns.map(([go, text, gold]) => `<button class="ct-btn ${gold ? "is-gold" : ""}" data-go="${go}">${text}</button>`).join("")
-    + `<button class="ct-btn" data-go="menu">${WORDS.mainMenu}</button>`;
+  $("#endBtns").innerHTML = btns.map(([go, text, gold]) => `<button class="ct-btn ${gold ? "is-gold" : "is-quiet"}" data-go="${go}">${text}</button>`).join("")
+    + `<button class="ct-btn is-quiet" data-go="menu">${WORDS.mainMenu}</button>`;
   $("#endBtns").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.go === "menu") showMenu();
     else openLevel(level, { again: true, shift: b.dataset.go });
   }));
-  $("#endScreen .ct-mascot").hidden = false;
   $("#endScreen").classList.remove("is-hidden");
 }
 
@@ -1737,8 +1698,7 @@ function markMovable() {
       // The tip sits above the handle, so it's drawn here rather than as a tooltip, which would cover it.
       el.insertAdjacentHTML("beforeend", `<span class="ct-handle ct-quick-handle">${ICON_MOVE}</span><span class="ct-move-tip">Drag to move</span>`);
       delete el.dataset.tooltip;
-    } else if (key === "SUPPLY") el.dataset.tooltip = "Raw widgets. Take as many as you like; it never runs out.";
-    else delete el.dataset.tooltip;
+    } else if (game) el.dataset.tooltip = stationTip(key);
   }
   swapHint(on);
 }
@@ -1750,14 +1710,26 @@ function swapHint(on) {
   if (!on || biz.quarters !== 0 || at?.SUPPLY == null || at?.PACK == null) return;
   const S = SLOTS[at.SUPPLY], P = SLOTS[at.PACK];
   if (S.x <= P.x) return; // already swapped: Pack is the one nearer the Dock
-  const dx = P.x - S.x, dy = P.y - S.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
-  const out = Math.min(dx ? 8.5 / Math.abs(ux) : 1e9, dy ? 6 / Math.abs(uy) : 1e9);
-  const x1 = S.x + ux * out, y1 = S.y + uy * out, x2 = P.x - ux * (out + 1), y2 = P.y - uy * (out + 1);
   const hint = document.createElement("div");
   hint.className = "ct-swap-hint";
-  hint.innerHTML = `<svg viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><path d="M${x2} ${y2} l${-ux * 2.4 - uy * 1.5} ${-uy * 2.4 + ux * 1.5} l${uy * 3} ${-ux * 3} z"/></svg>
-    <span class="ct-swap-tag" style="left:${(x1 + x2) / 2}%;top:${(((y1 + y2) / 2 + 2.5) / 64) * 100}%"><b>Swap Supply and Pack</b>Drag one onto the other.</span>`;
+  hint._between = [S, P];
+  hint.innerHTML = `<svg aria-hidden="true"><line/><path/></svg><span class="ct-swap-tag"><b>Swap Supply and Pack</b>Drag one onto the other.</span>`;
   floor.append(hint);
+}
+/** The hint's arrow runs along the floor from Supply to Pack, whatever the camera is doing. */
+function placeSwapHint() {
+  const hint = floor.querySelector(".ct-swap-hint");
+  if (!hint) return;
+  const [S, P] = hint._between, dx = P.x - S.x, dy = P.y - S.y, len = Math.hypot(dx, dy), out = Math.min(dx ? 9.5 / Math.abs(dx / len) : 1e9, dy ? 7 / Math.abs(dy / len) : 1e9) / len;
+  const a = scene.at(S.x + dx * out, S.y + dy * out), b = scene.at(P.x - dx * out, P.y - dy * out);
+  const sig = [a.x, a.y, b.x, b.y].map(Math.round).join();
+  if (hint._sig === sig) return;
+  hint._sig = sig;
+  const L = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+  const line = hint.querySelector("line"), tag = hint.querySelector(".ct-swap-tag");
+  for (const [k, v] of Object.entries({ x1: a.x, y1: a.y, x2: b.x - ux * 14, y2: b.y - uy * 14 })) line.setAttribute(k, v);
+  hint.querySelector("path").setAttribute("d", `M${b.x} ${b.y} l${-ux * 22 - uy * 13} ${-uy * 22 + ux * 13} l${uy * 26} ${-ux * 26} z`);
+  tag.style.left = `${(a.x + b.x) / 2}px`; tag.style.top = `${(a.y + b.y) / 2 + 16}px`;
 }
 
 function openEditor() {
@@ -1766,11 +1738,16 @@ function openEditor() {
   document.body.classList.add("is-editing");
   logEvent(null, "floor_edit", { at: { ...biz.floor.at }, storage: [...biz.floor.storage] });
   renderEditor();
+  scene.aim("plan");
 }
 $("#editFloorBtn").addEventListener("click", openEditor);
 
 function closeEditor() {
   editing = false; drag = null; quick = false;
+  scene.drag(null);
+  scene.slotGlow(null);
+  scene.factory.blueprint(false);
+  scene.factory.hidePeople = false;
   document.body.classList.remove("is-editing");
 }
 $("#doneEditBtn").addEventListener("click", () => {
@@ -1784,20 +1761,35 @@ function relayout() {
   openLevel({ ...level, ...floorLevel(biz) }, { again: true, relaid: true });
 }
 
-/** Draw the blueprint: slots, the bolted-down anchors, your machines where they stand, the storage list. */
+/** The 3D floor in plan: your machines where the plan has them (with `swap`, where they'd go), no crew. */
+function drawPlan(swap = {}) {
+  const at = Object.fromEntries(Object.entries(biz.floor.at).map(([k, i]) => [k, SLOTS[i]]));
+  const f = scene.factory;
+  f.blueprint(true);
+  f.hidePeople = true;
+  for (const k of Object.keys(f.mach)) if (!at[k] && !ANCHORS[k] && drag?.key !== k) f.removeMachine(k);
+  for (const k of Object.keys(at)) if (!f.mach[k]) f.addMachine(k, at[k]);
+  f.preview = { ...at, ...swap };
+}
+
+/** The floor plan: slots, the bolted-down anchors, your machines where they stand, the storage list. */
 function renderEditor() {
   const f = biz.floor;
-  $("#slots").innerHTML = SLOTS.map((p, i) => `<div class="ct-slot" data-slot="${i}" style="left:${p.x}%;top:${(p.y / 64) * 100}%"></div>`).join("");
+  drawPlan();
+  scene.drag(null, 0, 0, scene.factory.preview);
+  scene.slotGlow(null);
+  $("#slots").innerHTML = SLOTS.map((p, i) => `<div class="ct-slot" data-slot="${i}"></div>`).join("");
   floor.querySelectorAll(".ct-st").forEach((el) => el.remove());
   ui.stations = {};
   for (const key of Object.keys(ANCHORS)) {
-    const el = stationEl(key, ANCHORS[key]);
+    const el = ui.stations[key] = stationEl(key);
     el.classList.add("is-anchor");
-    el.insertAdjacentHTML("beforeend", `<span class="ct-handle" data-tooltip="Bolted down">${ICON_LOCK}</span>`);
+    el.insertAdjacentHTML("beforeend", `<span class="ct-handle">${ICON_LOCK}</span>`);
+    el.dataset.tooltip = "Bolted down";
     floor.append(el);
   }
-  for (const [key, i] of Object.entries(f.at)) {
-    const el = stationEl(key, SLOTS[i]);
+  for (const key of Object.keys(f.at)) {
+    const el = ui.stations[key] = stationEl(key);
     el.classList.add("is-movable");
     el.dataset.move = key;
     el.insertAdjacentHTML("beforeend", `<span class="ct-handle">${ICON_MOVE}</span>`);
@@ -1805,19 +1797,22 @@ function renderEditor() {
   }
   const desk = floor.querySelector(".ct-desk");
   if (desk && !desk.querySelector(".ct-handle")) desk.insertAdjacentHTML("beforeend", `<span class="ct-handle">${ICON_LOCK}</span>`);
+  placeFloor();
   const fresh = f.fresh ?? [];
   $("#storage").innerHTML = f.storage.length ? f.storage.map((key) => `<div class="ct-stored" data-move="${key}">
-      <span class="ct-stored-crate">${nameOf(key)}</span>
+      <img src="${machinePic(key)}" alt="" draggable="false">
       <div><b>${nameOf(key)}${fresh.includes(key) ? `<span class="ct-new-tag">New</span>` : ""}</b><span>${STATION_HINTS[key]}. Drag it onto the floor.</span></div>
     </div>`).join("") : `<div class="ct-storage-empty">Nothing in storage. Drag a machine here to take it off the floor.</div>`;
 }
 
+/** A station's picture, the way this level has it. */
+const machinePic = (key) => pic.machine(kindOf(key), { cap: ["PACK", "BIN"].includes(kindOf(key)) ? capOf(level, key) : undefined, sturdy: (level.wearOf?.[key] ?? RULES.wear) < RULES.wear });
+
 /** Where on the floor a point is, in floor units, and the slot it's over (if any). */
 function dropTarget(e) {
-  const r = floor.getBoundingClientRect(), k = r.width / 100;
-  const x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k;
+  const { x, y } = scene.floorAt(e.clientX, e.clientY);
   const over = document.elementFromPoint(e.clientX, e.clientY);
-  if (over?.closest(".ct-storage")) return { x, y, storage: true };
+  if (over?.closest(".ct-side")) return { x, y, slot: null, aside: true, storage: !!over.closest(".ct-storage") };
   const i = SLOTS.findIndex((p) => Math.abs(p.x - x) <= 9 && Math.abs(p.y - y) <= 9);
   return { x, y, slot: i >= 0 ? i : null };
 }
@@ -1835,14 +1830,17 @@ document.addEventListener("pointerdown", (e) => {
   startDrag(src, e);
 });
 
-/** Pick `src` up: a ghost follows the pointer and the slots say what a drop would do. */
+/** Pick `src` up: the machine follows the pointer (as a picture while it's over the panel) and the
+ *  slots say what a drop would do. */
 function startDrag(src, e) {
   const key = src.dataset.move;
-  const ghost = stationEl(key, { x: 0, y: 0 });
-  ghost.classList.add("ct-drag-ghost");
-  floor.append(ghost);
+  const ghost = document.createElement("img");
+  ghost.className = "ct-drag-ghost";
+  ghost.src = machinePic(key);
+  document.body.append(ghost);
   src.classList.add("is-lifted");
   drag = { key, src, ghost, from: biz.floor.at[key] ?? null };
+  document.body.classList.add("is-dragging");
   moveDrag(e);
 }
 
@@ -1864,11 +1862,19 @@ document.addEventListener("pointermove", quickDrag);
 function moveDrag(e) {
   if (!drag) return;
   const t = dropTarget(e);
-  drag.ghost.style.left = `${t.x}%`; drag.ghost.style.top = `${(t.y / 64) * 100}%`;
+  Object.assign(drag.ghost.style, { left: `${e.clientX}px`, top: `${e.clientY}px`, visibility: t.aside ? "visible" : "hidden" });
+  const f = scene.factory;
+  if (!f.mach[drag.key]) f.addMachine(drag.key, t);
+  f.mach[drag.key].visible = !t.aside;
+  const swapped = t.slot == null ? null : inSlot(biz.floor, t.slot);
+  drawPlan(swapped && swapped !== drag.key && drag.from != null ? { [swapped]: SLOTS[drag.from] } : {});
+  scene.drag(drag.key, t.x, t.y, f.preview);
+  const glow = {};
   floor.querySelectorAll(".ct-slot").forEach((el) => { el.className = "ct-slot"; el.innerHTML = ""; });
   $("#storage").classList.toggle("is-target", !!t.storage && drag.from != null && !NEVER_STORED.includes(drag.key));
   drag.target = t;
-  if (t.slot == null) return;
+  if (t.slot == null) { scene.slotGlow(glow); return; }
+  glow[t.slot] = "target";
   const el = floor.querySelector(`[data-slot="${t.slot}"]`), other = inSlot(biz.floor, t.slot);
   el.classList.add("is-target");
   if (other && other !== drag.key) {
@@ -1878,13 +1884,16 @@ function moveDrag(e) {
     if (drag.from != null) {
       const back = floor.querySelector(`[data-slot="${drag.from}"]`);
       back.classList.add("is-preview");
-      back.textContent = `${nameOf(other)} goes here`;
+      back.innerHTML = `<span class="ct-slot-tag">${nameOf(other)} goes here</span>`;
+      glow[drag.from] = "back";
     } else if (NEVER_STORED.includes(other)) {
       // Supply can't go to storage, so a machine from storage can't take its slot (decision 88).
       el.classList.remove("is-swap"); el.classList.add("is-refused");
+      glow[t.slot] = "refused";
       el.innerHTML = `<span class="ct-slot-tag is-refused">${nameOf(other)} can't go in storage</span>`;
     } else el.innerHTML = `<span class="ct-slot-tag">Swap: ${nameOf(other)} goes to storage</span>`;
   }
+  scene.slotGlow(glow);
 }
 document.addEventListener("pointermove", moveDrag);
 
@@ -1893,6 +1902,8 @@ document.addEventListener("pointerup", (e) => {
   if (!drag) return;
   const t = dropTarget(e), { key } = drag;
   drag.ghost.remove();
+  document.body.classList.remove("is-dragging");
+  if (scene.factory.mach[key]) scene.factory.mach[key].visible = true;
   drag.src.classList.remove("is-lifted");
   $("#storage").classList.remove("is-target");
   drag = null;
@@ -1911,6 +1922,7 @@ document.addEventListener("pointerup", (e) => {
 // ---------- your business: the contract board ----------
 
 const BUSINESS = LEVELS.find((L) => L.business);
+let justSigned = null; // the contract whose signature is being written right now
 let picked = []; // contracts picked on the board for the coming quarter
 
 /** Between quarters: pick this quarter's contracts, buy equipment. */
@@ -1930,8 +1942,9 @@ function openBoard() {
   $("#lessonBar").hidden = true;
   for (const id of ["startScreen", "endScreen", "pauseScreen", "loadScreen"]) $(`#${id}`).classList.add("is-hidden");
   saveNow();
-  renderBoard();
   $("#boardScreen").classList.remove("is-hidden");
+  renderBoard();
+  showOwnFloor("floor");
 }
 
 // ---------- reputation on the board (decisions 78, 79) ----------
@@ -2006,22 +2019,25 @@ function renderBoard() {
   const small = offers.find((c) => c.size === "small"), large = offers.find((c) => c.size === "large");
   const side = offers.find((c) => c.size === "side"), crates = offers.find((c) => c.size === "crate");
   const blocked = (c) => missingFor(biz, c);
-  const size = (c) => `<button type="button" class="ct-size ${isOn(c) ? "is-on" : ""}" data-contract="${c.id}" ${blocked(c) ? "disabled" : ""}>
-      <span class="ct-size-name">${isOn(c) ? CHECK : ""}${c.size === "small" ? "Small" : "Large"}</span>
-      ${offerNumbers(c)}${keepLine(c)}
+  // A contract is signed on the line, in your hand, then stamped.
+  const signLine = (c) => `<span class="ct-sig" aria-hidden="true">${isOn(c) ? `<em>${escapeHTML(biz.owner)}</em>` : "<i>×</i>"}</span>${isOn(c) ? `<span class="ct-signed">Signed</span>` : ""}`;
+  const fresh = (c) => (justSigned === c.id ? "is-fresh" : "");
+  const size = (c) => `<button type="button" class="ct-size ${isOn(c) ? "is-on" : ""} ${fresh(c)}" data-contract="${c.id}" ${blocked(c) ? "disabled" : ""}>
+      <span class="ct-size-name">${c.size === "small" ? "Small" : "Large"}</span>
+      ${offerNumbers(c)}${keepLine(c)}${signLine(c)}
     </button>`;
-  const offerHead = (color, title, kind) => `<div class="ct-offer-head">${ticketHTML(color, "")}<div class="ct-offer-title"><b>${title}</b><span class="ct-offer-keep">${kind}</span></div></div>`;
+  const offerHead = (color, title, kind) => `<div class="ct-offer-head"><img src="${goodsPic(color)}" alt=""><div class="ct-offer-title"><b>${title}</b><span class="ct-offer-keep">${kind}</span></div></div>`;
   // Every card keeps the same slot at its bottom for its notes, empty or not, so the cards line up.
   const offerFoot = (c, about = "") => `<div class="ct-offer-foot"><div class="ct-offer-note is-bad">${blocked(c)}</div>${
-    c.needs ? `<span class="ct-offer-keep">Painted: the supply only gives out red.</span>` : ""}${about ? `<span class="ct-offer-keep">${about}</span>` : ""}</div>`;
+    about || c.needs ? `<span class="ct-offer-keep">${about || "Painted: the supply only gives out red."}</span>` : ""}</div>`;
   $("#offers").classList.toggle("has-crates", !!crates);
   // A contract that comes in one size only (board 1, decision 103; the side contract): one Take it button.
-  const single = (c, kind, cls = "ct-side") => `
+  const single = (c, kind, cls = "is-side") => `
     <div class="ct-offer ${cls} ${isOn(c) ? "is-picked" : ""}">
       ${offerHead(c.color, `${cap(c.color)} boxes`, kind)}
-      <div class="ct-sizes"><button type="button" class="ct-size ${isOn(c) ? "is-on" : ""}" data-contract="${c.id}" ${blocked(c) ? "disabled" : ""}>
-        <span class="ct-size-name">${isOn(c) ? CHECK : ""}${isOn(c) ? "Taking it" : "Take it"}</span>
-        ${offerNumbers(c)}${keepLine(c)}
+      <div class="ct-sizes"><button type="button" class="ct-size ${isOn(c) ? "is-on" : ""} ${fresh(c)}" data-contract="${c.id}" ${blocked(c) ? "disabled" : ""}>
+        <span class="ct-size-name">${isOn(c) ? "Taking it" : "Take it"}</span>
+        ${offerNumbers(c)}${keepLine(c)}${signLine(c)}
       </button></div>
       ${offerFoot(c)}
     </div>`;
@@ -2030,11 +2046,11 @@ function renderBoard() {
       <div class="ct-sizes">${size(small)}${size(large)}</div>
       ${offerFoot(small)}
     </div>` : single(small, "Contract", "ct-pair is-single")}${side ? single(side, "Side contract") : crates ? "" : sideShutterHTML()}${crates ? `
-    <div class="ct-offer ct-side ${isOn(crates) ? "is-picked" : ""}">
+    <div class="ct-offer is-side ${isOn(crates) ? "is-picked" : ""}">
       ${offerHead("crate", "Crates", "Assembler contract")}
-      <div class="ct-sizes"><button type="button" class="ct-size ${isOn(crates) ? "is-on" : ""}" data-contract="${crates.id}" ${blocked(crates) ? "disabled" : ""}>
-        <span class="ct-size-name">${isOn(crates) ? CHECK : ""}${isOn(crates) ? "Taking it" : "Take it"}</span>
-        ${offerNumbers(crates)}${keepLine(crates)}
+      <div class="ct-sizes"><button type="button" class="ct-size ${isOn(crates) ? "is-on" : ""} ${fresh(crates)}" data-contract="${crates.id}" ${blocked(crates) ? "disabled" : ""}>
+        <span class="ct-size-name">${isOn(crates) ? "Taking it" : "Take it"}</span>
+        ${offerNumbers(crates)}${keepLine(crates)}${signLine(crates)}
       </button></div>
       ${offerFoot(crates, "Each crate is a red, a blue and a green box.")}
     </div>` : ""}`;
@@ -2042,8 +2058,10 @@ function renderBoard() {
     const c = offers.find((o) => o.id === b.dataset.contract);
     // Taking one size drops the other: a quarter's contracts never share a color.
     picked = isOn(c) ? picked.filter((p) => p.id !== c.id) : [...picked.filter((p) => p.color !== c.color), c];
+    justSigned = isOn(c) ? c.id : null;
     logEvent(null, "pick", { contract: c.id, on: isOn(c), picked: picked.map((p) => p.id) });
     renderBoard();
+    justSigned = null;
   }));
   const boxesIn = (c) => c.count * (c.color === "crate" ? 3 : 1);
   const total = picked.reduce((a, c) => a + boxesIn(c), 0);
@@ -2084,7 +2102,7 @@ function renderBoard() {
     const item = (k, isSkill) => {
       const after = isSkill ? wageOf([...r.skills, k], r.attributes) : wageOf(r.skills, [...r.attributes, k]);
       const broke = biz.money < TRAIN_PRICE;
-      return `<button class="ct-train-item" data-train="${id}:${k}" ${broke ? short(TRAIN_PRICE) : `data-tooltip="${(isSkill ? SKILLS : ATTRIBUTES)[k].tip}"`}>${(isSkill ? SKILLS : ATTRIBUTES)[k].label}<span>${signed(after - r.wage)} a shift${broke ? ` · ${shortNote(TRAIN_PRICE)}` : ""}</span></button>`;
+      return `<button class="ct-train-item" data-train="${id}:${k}" ${broke ? short(TRAIN_PRICE) : `data-tooltip="${(isSkill ? SKILLS : ATTRIBUTES)[k].tip}"`}><img src="${isSkill ? pic.tool(k) : pic.robot({ color: "#b9bfd0", skills: [], attributes: [k] })}" alt="">${(isSkill ? SKILLS : ATTRIBUTES)[k].label}<span>${signed(after - r.wage)} a shift${broke ? ` · ${shortNote(TRAIN_PRICE)}` : ""}</span></button>`;
     };
     const skills = trainableNow(biz).filter((k) => !r.skills.includes(k)), traits = TRAINABLE_ATTRS.filter((k) => !r.attributes.includes(k));
     const open = trainOpen === id;
@@ -2093,7 +2111,7 @@ function renderBoard() {
     // Nothing in the list affordable (everything costs the same): the Train button itself is
     // greyed out with the same "short" note as Recruit and Buy.
     const picker = skills.length + traits.length
-      ? `<div class="ct-train-pick">${shopAct(`<button class="ct-btn ct-train-open ${open ? "is-on" : ""}" data-train-open="${id}" aria-expanded="${open}" ${short(TRAIN_PRICE)}>Train ${CHEVRON_DOWN}</button>`, TRAIN_PRICE)}${menu}</div>`
+      ? `<div class="ct-train-pick">${shopAct(`<button class="ct-btn is-quiet ct-train-open ${open ? "is-on" : ""}" data-train-open="${id}" aria-expanded="${open}" ${short(TRAIN_PRICE)}>Train ${CHEVRON_DOWN}</button>`, TRAIN_PRICE)}${menu}</div>`
       : `<span class="ct-owned">Knows everything</span>`;
     return robotCard(r, { cls: "ct-biz-bot ct-trainee", blurb: false, action: picker });
   }).join("");
@@ -2103,9 +2121,9 @@ function renderBoard() {
   $("#machines").innerHTML = machineOffers(biz).map((m) => {
     // A floor machine you can still buy a second of stays buyable; it's "bought" only once you can't.
     const done = biz.boughtNow.includes(m.id) && !(m.station && canAdd(biz, m));
-    const replaces = m.station && biz.machines.some((x) => SHOP.find((y) => y.id === x.id).kind === m.kind) ? " A second one: it goes in storage as " + STATIONS[`${m.station}_2`].label + "." : m.station ? " It goes in storage; place it with Edit floor." : "";
+    const replaces = m.station && biz.machines.some((x) => SHOP.find((y) => y.id === x.id).kind === m.kind) ? " This one is " + STATIONS[`${m.station}_2`].label + "." : "";
     return `<div class="ct-biz-bot ct-machine ${done ? "is-done" : ""}">
-      <div><div><b>${m.name}</b></div><div class="ct-biz-blurb" data-tooltip="${escapeHTML(m.blurb + replaces)}">${m.blurb}${replaces}</div></div>
+      <img class="ct-face" src="${shopPic(m)}" alt=""><div><div><b>${m.name}</b></div><div class="ct-biz-blurb" data-tooltip="${escapeHTML(m.blurb + replaces)}">${m.blurb}${replaces}</div></div>
       <div class="ct-biz-act">${done ? `<span class="ct-owned">${CHECK} ${WORDS.bought}</span>` : `${shopAct(`<button class="ct-btn is-gold" data-buy="${m.id}" ${short(m.price)}>Buy $${m.price}</button>`, m.price)}`}</div>
     </div>`;
   }).join("") + `<p class="ct-offer-note">${WORDS.ownedSoFar}: ${mine.length ? mine.join(", ") : "nothing yet"}.</p>`;
@@ -2140,6 +2158,8 @@ function renderBoard() {
     renderBoard();
   }));
 }
+/** What a shop item looks like: the machine you get, or the machines it makes bigger. */
+const shopPic = (m) => (m.station ? pic.machine(kindOf(m.station), { sturdy: m.wear < RULES.wear }) : m.caps?.PACK ? pic.machine("PACK", { cap: m.caps.PACK }) : pic.machine("BIN", { cap: m.caps?.BIN }));
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 // The closed sections' notices, in the game's official voice (Pam's mocks, decision 94).
@@ -2152,7 +2172,7 @@ const shutterHTML = (part) => `<div class="ct-shutter"><div class="ct-notice" st
 // Before side contracts start (quarters 1 and 2), their column is a closed shutter like the shop's,
 // so the contract card keeps its width on every board (Mike picked this on the canvas, 2026-12-04).
 const sideShutterHTML = () => `<div class="ct-shutter is-side" data-side-shutter><div class="ct-notice" style="--tilt:1.5deg"><b>Side contracts</b><span class="ct-opens">Opens quarter ${SIDE_FROM + 1}</span><p>The other clients are still checking your reputation.</p></div></div>`;
-const lenderPeekHTML = () => `<button type="button" class="ct-lender-peek" data-lender><img src="favicon.svg" alt="${WORDS.lender}"><span>${WORDS.needMoney}</span></button>`;
+const lenderPeekHTML = () => `<button type="button" class="ct-lender-peek" data-lender><img src="${pic.lender()}" alt="${WORDS.lender}"><span>${WORDS.needMoney}</span></button>`;
 
 // The lender's loan slip, opened from whichever peek you clicked (`slipAt`, its index on the board).
 let slipAt = null;
@@ -2167,7 +2187,7 @@ function renderSlip() {
     ? `"I'm not lending you any more money until you pay up, deadbeat! You owe me <b>$${debtOf(biz)}</b>, and I take <b>${now}</b> of every contract you finish until you're paid up."`
     : n ? `"You owe me <b>$${debtOf(biz)}</b>, and I take <b>${now}</b> of every contract you finish until you're paid up. Another loan takes ${share} more."`
     : `"I take ${share} of every contract you finish until you're paid up."`;
-  slip.innerHTML = `<div class="ct-slip-head"><img src="favicon.svg" alt=""><b>${WORDS.lender}</b></div><p>${line}</p>`
+  slip.innerHTML = `<div class="ct-slip-head"><img src="${pic.lender()}" alt=""><b>${WORDS.lender}</b></div><p>${line}</p>`
     + LENDER.amounts.map((a, i) => `<button class="ct-btn is-gold" data-loan="${i}" ${n >= LENDER.max ? `disabled data-tooltip="You have ${LENDER.max} loans, the most he'll give."` : ""}>Borrow $${a} · pay back $${payBackOf(a)}</button>`).join("")
     + `<button type="button" class="ct-slip-no" data-slip-close>Not now</button>`;
   slip.querySelectorAll("[data-loan]").forEach((b) => b.addEventListener("click", (e) => {
@@ -2217,7 +2237,7 @@ function fitHeadline() {
     if (hl.scrollWidth <= hl.clientWidth + 1 && paper.scrollHeight <= paper.clientHeight + 1) return;
   }
 }
-const fitLicense = () => { fitInput($("#licenseName"), 38, 20); fitInput($("#licenseOwner"), 30, 14); };
+const fitLicense = () => { fitInput($("#licenseName"), 38, 15); fitInput($("#licenseOwner"), 30, 13); };
 const LENDER_LINES = { before: "Sign at the bottom.", after: "Lovely name. I'll remember it." };
 
 function openLicense() {
@@ -2232,6 +2252,8 @@ function openLicense() {
   checkLicense();
   document.body.classList.add("is-quiet");
   $("#licenseScreen").classList.remove("is-hidden");
+  showOwnFloor("license");
+  scene.factory.setName($("#licenseName").value);
   fitLicense();
   document.fonts.ready.then(fitLicense); // measure again once the license's fonts have loaded
   $("#licenseOwner").focus();
@@ -2244,10 +2266,12 @@ function checkLicense() {
   $("#licenseWhy").textContent = why;
   return !why;
 }
-$("#licenseName").addEventListener("input", () => { checkLicense(); fitLicense(); });
+// Your name for it goes up on the building as you type.
+const paintSign = () => scene.factory.setName($("#licenseName").value.trim());
+$("#licenseName").addEventListener("input", () => { checkLicense(); fitLicense(); paintSign(); });
 $("#licenseOwner").addEventListener("input", () => { checkLicense(); fitLicense(); });
 document.fonts.addEventListener?.("loadingdone", () => { if (!$("#licenseScreen").classList.contains("is-hidden")) fitLicense(); });
-$("#licenseDice").addEventListener("click", () => { $("#licenseName").value = randomBusinessName($("#licenseName").value); checkLicense(); fitLicense(); });
+$("#licenseDice").addEventListener("click", () => { $("#licenseName").value = randomBusinessName($("#licenseName").value); checkLicense(); fitLicense(); paintSign(); });
 $("#licenseForm").addEventListener("submit", (e) => {
   e.preventDefault();
   if (!checkLicense() || $("#licenseStamp").classList.contains("is-stamped")) return;
@@ -2294,6 +2318,7 @@ function showGameOver(reason) {
   $("#gameoverStats").innerHTML = rows.map(([l, v, cls = ""]) => `<div><span>${l}</span><b class="${cls}">${v}</b></div>`).join("");
   document.body.classList.add("is-quiet");
   $("#gameoverScreen").classList.remove("is-hidden");
+  showOwnFloor("floor");
   fitHeadline();
   document.fonts.ready.then(fitHeadline);
 }
@@ -2342,8 +2367,6 @@ function endBusinessShift(won, last, done, total, shippedBefore) {
   $("#endTitle").textContent = won ? (n < of ? "Quarter over early" : "Every contract shipped") : over ? "Quarter over" : `Shift ${n} done`;
   const shiftsLeft = of - n;
   quarter.payout = over ? paid - cut : 0;
-  // No mascot on the business cards: that face is the lender's, and sits by his cut in the recap.
-  $("#endScreen .ct-mascot").hidden = true;
   $("#endNote").textContent = won ? earlyLine(n, of)
     : over ? (shipped ? `${shipped} of ${cs.length} contracts shipped in full and paid. ${cs.length - shipped === 1 ? "The other pays nothing." : "The others pay nothing."}` : "No contract shipped in full, so nobody pays.")
     : `${shiftsLeft} ${shiftsLeft === 1 ? "shift" : "shifts"} left. Your crew and their instructions stay; change who's on the shift before the next one if you like.`;
@@ -2367,8 +2390,8 @@ function endBusinessShift(won, last, done, total, shippedBefore) {
   saveNow();
   const btns = over ? [["board", WORDS.toBoard, true]]
     : [["next", "Next shift", true], ["restart", WORDS.replayShift]];
-  $("#endBtns").innerHTML = btns.map(([go, text, gold]) => `<button class="ct-btn ${gold ? "is-gold" : ""}" data-go="${go}">${text}</button>`).join("")
-    + `<button class="ct-btn" data-go="menu">${WORDS.mainMenu}</button>`;
+  $("#endBtns").innerHTML = btns.map(([go, text, gold]) => `<button class="ct-btn ${gold ? "is-gold" : "is-quiet"}" data-go="${go}">${text}</button>`).join("")
+    + `<button class="ct-btn is-quiet" data-go="menu">${WORDS.mainMenu}</button>`;
   $("#endBtns").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     logEvent(null, "end_card", { go: b.dataset.go });
     if (b.dataset.go === "menu") showMenu();
@@ -2391,7 +2414,7 @@ function endBusinessShift(won, last, done, total, shippedBefore) {
  */
 function recapHTML({ start, paid, cut, crew, rep, owed = 0 }) {
   const now = start + paid - cut - crew, net = now - start;
-  const lender = `<img class="ct-recap-face" src="favicon.svg" alt="">`;
+  const lender = `<img class="ct-recap-face" src="${pic.lender()}" alt="">`;
   const lines = [
     [WORDS.startedWith, money(start), "is-in"],
     ...(paid ? [[WORDS.contractsPaid, signed(paid), "is-in"]] : []),
@@ -2427,7 +2450,13 @@ $("#restartBtn").addEventListener("click", () => { logEvent(game?.t ?? null, "re
 $("#menuBtn").addEventListener("click", () => showMenu());
 
 applyWords();
+$$("[data-pic]").forEach((el) => { el.src = pic[el.dataset.pic](); });
+// The camera makes room for whatever is docked at the bottom and the crew panel.
+new ResizeObserver(() => { if (phase === "plan" && scene.shot === "floor") scene.aim("floor"); }).observe($(".ct-dock"));
 renderMenu();
+showDemo("menu", true);
+// The signs are painted with the game's font, so they're painted again once it has loaded.
+document.fonts.load('400 40px "Bowlby One"').then(() => scene.repaint());
 initAccess();
 // Tests and quick checks open a level directly: ?level=3 (7 is your business's board).
 {
@@ -2445,16 +2474,20 @@ requestAnimationFrame(frame);
   setInterval(async () => {
     try {
       if ((await version()) !== loaded && !$("#staleBanner")) {
-        const b = document.createElement("div");
-        b.id = "staleBanner";
-        b.className = "ct-stale";
-        b.innerHTML = `The game was updated since this tab opened. <button class="ct-btn is-gold" type="button">Reload</button>`;
-        b.querySelector("button").addEventListener("click", () => location.reload());
-        document.body.append(b);
+        showStale();
       }
     } catch { /* server restarting */ }
   }, 4000);
 })();
+
+function showStale() {
+  const b = document.createElement("div");
+  b.id = "staleBanner";
+  b.className = "ct-stale";
+  b.innerHTML = `The game was updated since this tab opened. <button class="ct-btn is-gold" type="button">Reload</button>`;
+  b.querySelector("button").addEventListener("click", () => location.reload());
+  document.body.append(b);
+}
 
 // Test hook: drive the game from Playwright or the console.
 window.ct = {
@@ -2466,5 +2499,11 @@ window.ct = {
   setPaused, begin: () => begin({ force: true }), startBlocker: () => startBlocker(), thinking: (id, d) => setThinking(worker(id), d), hire, playerActions, openBoard, renderBoard, get biz() { return biz; }, set biz(b) { biz = b; },
   buy: (id) => buy(biz, id), borrow: (i) => borrow(biz, i), paintChoices: (c) => paintChoices(c), openEditor, closeEditor, relayout, get editing() { return editing; }, get level() { return level; },
   showGameOver: (r) => showGameOver(r), license: (name, owner) => { if (!biz) biz = newBusiness(); biz.name = name; biz.owner = owner; },
+  scene, // where things are on the screen, for the tests
   useFakeLlm, // e2e: answer model calls without a model
+  worker: (id) => worker(id), message: (id, kind, text) => message(worker(id), kind, text), bubble: (id, text, o) => bubble(worker(id), text, o),
+  ask: (id, text) => { goToDesk(game, worker(id), text); deskMessage(worker(id), text); }, showStale,
 };
+// The gallery: ?case=<id> opens the game already in one state (src/cases.js).
+const staged = new URLSearchParams(location.search).get("case");
+if (staged) import("./cases.js").then((m) => m.play(staged, window.ct));
