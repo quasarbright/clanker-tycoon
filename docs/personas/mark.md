@@ -220,7 +220,7 @@ don't model loans, so this comes from the rules, not from a run.
 ## Log
 
 - 2026-12-23: logged the facelift, night shifts and the gallery (decisions 107 to 109). My calls on the
-  facelift playtest's loose ends: four built (decision 110), borrowing between shifts waits on Mike.
+  facelift playtest's loose ends: four built (decision 110), borrowing between shifts got a hesitant yes from Mike (decision 111).
 - 2026-12-04: foreman verdicts (decision 105). Mike took B on Q1: foremen act on their own, so my
   traceability-first A missed. He also dropped custody, picked side-by-side lines (Pam's B), and
   asked for per-line contracts. Open: per-line contracts, moving between lines, buying a line.

@@ -48,7 +48,8 @@ make alone but a robot makes quicker, quarter 3 two shifts, and from quarter 4 t
 you barely make. The lender peeks
 out beside anything in the shop that's out of reach (counting the funds left after crew pay for the
 contracts you've picked), and always has a Borrow spot by Funds, so you can borrow even when you
-can afford everything (decision 100).
+can afford everything (decision 100). Between shifts he also leans in when you can't cover your
+crew's pay, never during a shift (decision 111).
 
 **Starting a run** (decision 95). The game opens on a menu: Continue, New run, Load, Tutorial.
 The tutorial teaches walking, packing, instructing a robot and painting; the first New run plays it

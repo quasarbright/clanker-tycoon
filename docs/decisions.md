@@ -1729,3 +1729,18 @@ for four of them are built (48e2ac5); the fifth is Mike's to decide.
    two minutes at most and Restart shift is already free.
 **Open:** whether you can borrow between shifts when you can't cover your crew's pay. It would loosen
 decision 100's "loans stay a board thing", so it's on the review canvas for Mike.
+
+### 111. You can borrow between shifts when you can't cover your crew's pay (2026-12-23)
+
+**Question:** crew pay comes out of your funds at each Start, but contracts pay at the end of the
+quarter, so by shift 2 or 3 you can be a few dollars short with the lender out of reach until the
+board.
+**Options (review canvas, row 6):** A, Mark's pick: the lender leans in beside the "you're short" line
+before Start, with the same loans, 10% fee and 3-loan limit, never during a shift. B: no borrowing;
+running short is the price of planning badly, and you finish with a smaller crew.
+**Picked:** A, with some doubt that it will come up much (Mike, 2026-12-23): "I don't know about the
+loan question ... People usually don't hire their whole crew, I imagine. Although I guess, yeah,
+let's do it." So it should stay small: the same lender and the same slip, nothing new to learn.
+**Replaces:** decision 100's "loans stay a board thing". Its other half holds: no loans while a shift
+is running.
+**Status:** being built.

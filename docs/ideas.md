@@ -127,8 +127,8 @@ Agreed direction, not built yet. Roughly in roadmap order.
 
 - **A lender between shifts** (from the facelift playtest, 2026-12-23; the other four loose ends are
   built). Between shifts you can be a few dollars short of Start with no lender in reach. Mark's fix:
-  he leans in beside the "you're short" line before Start, same loans and same limit. This loosens
-  "loans stay a board thing" (decision 100), so it waits for Mike.
+  he leans in beside the "you're short" line before Start, same loans and same limit. Mike said
+  yes (decision 111); being built.
 
 ## Maybe
 

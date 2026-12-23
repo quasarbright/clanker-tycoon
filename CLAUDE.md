@@ -252,6 +252,7 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
   first contract needs it (Q1 contracts and the floor editor, Q2 Recruit, Q3 Machines, Q4 Training,
   Q5 the assembler). The lender peeks out beside anything you can't afford, and always
   has a Borrow spot by Funds, so you can borrow even when you can afford everything (decision 100).
+  Between shifts he leans in when you can't cover your crew's pay; never during a shift (decision 111).
 - **No guidance in a run** (Mike, 2026-11-21: "in the real game when we're not doing a tutorial,
   we will have no guidance. It will just be straight into contracts"). Teaching lives in the
   Tutorial; a run starts with just you on the floor (decision 95). The one hint in a run is the
