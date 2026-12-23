@@ -53,7 +53,7 @@ const POSES = ["Standing", "Walking", "Carrying", "Working", "Thinking", "Jumpin
 const MODELS = [
   ["robots", "Your crew", "Every robot you can recruit. Drag one to turn it.", POSES,
     CANDIDATES.map((c) => person(c.name, skillsText(c), () => M.robot(c)))],
-  ["skills", "Skills and traits", "What each one adds to a robot's look. Drag one to turn it.", POSES, [
+  ["skills", "Skills and traits", "What each one looks like.", POSES, [
     person("No skills", "Empty hands", () => M.robot({ color: gray })),
     ...Object.keys(SKILLS).filter((k) => M.TOOL[k]).map((k) => person(SKILLS[k].label ?? word(k), "Skill", () => M.robot({ color: gray, skills: [k] }))),
     ...Object.keys(ATTRIBUTES).map((k) => person(ATTRIBUTES[k].label ?? word(k), "Trait", () => M.robot({ color: gray, attributes: [k] }))),
@@ -61,7 +61,7 @@ const MODELS = [
   ]],
   ["people", "You and the lender", "Drag one to turn it.", POSES, [
     person("You", "The owner", M.owner), person("The lender", "10% of every contract", M.lender)]],
-  ["machines", "Machines", "Every station, in each size and state. Drag one to turn it.", ["Empty", "Stocked", "Working", "Half worn", "Worn out"], [
+  ["machines", "Machines", "Every station, in each state.", ["Empty", "Stocked", "Working", "Half worn", "Worn out"], [
     machine("Supply", "Red only, as in a run", () => M.MACHINE.SUPPLY("Supply", ["red"])),
     machine("Supply", "All three colors", () => M.MACHINE.SUPPLY("Supply", COLORS)),
     machine("Pack", "Holds 6", () => M.MACHINE.PACK("Pack", 6), { stock: some(6, M.widget), building: () => M.box("red") }),

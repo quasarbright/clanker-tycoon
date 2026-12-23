@@ -302,7 +302,7 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
   `node tools/playlog.mjs` lists sessions, `--session <id>` or `--shift <id>` prints the timeline
   (with that shift's model calls). The web build (Pages) has no server: it keeps the log in the
   browser (memory and localStorage, model calls included without the key), and a small "Download
-  log" link at the bottom left saves it as a .jsonl Mike can send; `tools/playlog.mjs <file>` reads it.
+  log" link on the main menu and the pause card saves it as a .jsonl Mike can send; `tools/playlog.mjs <file>` reads it.
 - Every model call is appended to `logs/llm.jsonl` (gitignored), tagged with the same `shift` id
   (`test: true` for automated browsers, which don't write play logs unless the URL has
   `?playlog`). Read it to see what a worker was told and decided.

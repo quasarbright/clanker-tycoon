@@ -60,7 +60,7 @@ test("the web build keeps the log in the browser; a small Download log link save
   const box = await link.boundingBox();
   expect(box.height).toBeLessThan(30); // small and out of the way, bottom left
   expect(box.x).toBeLessThan(40);
-  await page.evaluate(() => ct.goLevel(3));
+  await page.evaluate(() => { ct.goLevel(3); ct.setPaused(true); }); // mid-shift it is on the pause card
   const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
   const text = readFileSync(await download.path(), "utf8");
   const types = text.trim().split("\n").map((l) => JSON.parse(l).type);
@@ -89,4 +89,18 @@ test("moving before Start logs a start_nudge; start_blocked only for a real bloc
   await expect.poll(() => lines.filter((l) => l.type.startsWith("start_")).length).toBe(3);
   const starts = lines.filter((l) => l.type.startsWith("start_")).map((l) => [l.type, l.via, !!l.why]);
   expect(starts).toEqual([["start_nudge", "key", false], ["start_nudge", "floor", false], ["start_blocked", "floor", true]]);
+});
+
+test("the Download log link never sits on anything: on the menu and the pause card, not mid-shift", async ({ page }) => {
+  for (const [id, shown] of [["menu-saves", true], ["crew-day", false], ["bot-paused", true], ["board-open", false]]) {
+    await page.goto(`/?log&case=${id}`);
+    await expect(page.locator(`body[data-case="${id}"]`)).toBeAttached();
+    const link = page.locator("#downloadLog");
+    await expect(link).toBeVisible({ visible: shown });
+    if (shown) expect(await page.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect(), a = box(document.querySelector("#downloadLog"));
+      return [...document.querySelectorAll("button:not(#downloadLog), textarea, input, .ct-card-big, .ct-pill")].map((e) => [e.id || e.className, box(e)])
+        .filter(([, b]) => b.width && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top).map(([n]) => n);
+    }), id).toEqual([]);
+  }
 });
