@@ -62,6 +62,10 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
   thinks something outside their instructions needs doing comes to your desk and asks. (Mike: Pip,
   told to pack and ship, "rewrote his own instructions" mid-shift to fetch from the belt too.) The
   stray-station check compares against your own words, not the worker's restatement on the card.
+- A robot keeps their instructions and chat for the whole run, on a shift or off it (`biz.offShift`,
+  saved with the run). When they come back in a later quarter, their routine is checked against its
+  contracts. If a machine they use was placed or stored since they read their instructions, they read
+  them again (`floorMoved` in `src/brains.js`).
 - Workers cost money: a flat rate per shift (shifts are a fixed length, so per-minute pay meant
   nothing), paid at Start. A robot's third skill jumps their wage a tier instead of creeping it up
   (Mike: "just after some threshold, not like a continuous thing"), so one robot who can do
@@ -69,7 +73,7 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
 
 **Feel**
 - Waiting is said in words, never a filling meter: a worker holding on at a station gets a
-  "waiting for <item>" tag under their name. A worker's own pause (wait() between checks) shows
+  "waiting for <item>" tag under their name; at a worn-out machine it's "waiting for service". A worker's own pause (wait() between checks) shows
   nothing; standing by is just standing.
 - Nothing just waits without moving. Anything that takes time shows its progress: packing fills a
   box in, painting, servicing a machine, a worker waiting for something. A still screen reads as broken.

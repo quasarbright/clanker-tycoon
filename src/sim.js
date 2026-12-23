@@ -404,7 +404,7 @@ function start(s, w, a) {
     case "pack": case "paint": case "assemble":
       if (!w.isPlayer && !hasSkill(w, PRIMARY[a.action])) return fail(s, w, a, `I don't know how to ${a.action}`);
       // Packing and assembling start right away and fill in; painting takes its time first.
-      w.act = { a, kind: a.action, start: s.t, until: s.t + (a.action === "paint" ? machineTime(w, a.action) : 0) };
+      w.act = { a, kind: a.action, start: s.t, until: s.t + (a.action === "paint" && !wornOut(s, w.station) ? machineTime(w, a.action) : 0) };
       // A paint job that will go through starts now (packing and assembling say so once their box
       // or crate exists). These "work" events are for sound (src/sound.js) and the play log.
       if (a.action === "paint" && w.holding?.kind === "widget" && kindOf(w.station ?? "") === "PAINT" && COLORS.includes(a.color) && s.wear[w.station] < 100)
@@ -444,7 +444,7 @@ function finish(s, w, act) {
     case "toDesk": w.waiting = { reason: act.reason, until: s.t + RULES.deskWait }; return;
     case "pickUp": return pickUp(s, w, a, act);
     case "putDown": return putDown(s, w, a, act);
-    case "paint": return paint(s, w, a);
+    case "paint": return paint(s, w, a, act);
     case "pack": return pack(s, w, a, act);
     case "assemble": return assemble(s, w, a, act);
     case "service": return service(s, w, a);
@@ -515,6 +515,24 @@ function putDown(s, w, a, act) {
   ok(s, w, a);
 }
 
+const wornOut = (s, st) => s.wear[st] >= 100;
+/** At a worn-out machine a worker holds on for a service, then says it isn't coming (like a full station). */
+function holdForService(s, w, a, act) {
+  if (keepWaiting(s, w, act)) return;
+  const st = w.station;
+  fail(s, w, a, `${label(st)} needs servicing`);
+  if (w.isPlayer || s.t - w.lastStuck < RULES.stuckCooldown) return;
+  w.lastStuck = s.t; w.fails = 0;
+  emit(s, { type: "unexpected", worker: w.id, reason: "worn", detail: `${label(st)} is worn out and I waited ${RULES.stationWait} seconds for someone to service it` });
+}
+/** Is this worker standing at a worn-out machine they run, not servicing it? Null between two actions. */
+export function needsService(s, w) {
+  const st = w.station;
+  if (w.isPlayer || !st || !wornOut(s, st) || !hasSkill(w, kindOf(st) === "PAINT" ? "painting" : "assembly")) return false;
+  if (!w.act) return null;
+  return ["wait", "paint", "assemble"].includes(w.act.kind);
+}
+
 /** Machines wear predictably: every job adds a bit, less in a Steady worker's hands. */
 function wearOut(s, w, st) {
   const per = s.level.wearOf?.[st] ?? s.level.wear ?? RULES.wear;
@@ -522,12 +540,14 @@ function wearOut(s, w, st) {
   if (s.wear[st] >= 100) emit(s, { type: "worn", worker: w.id, station: st });
 }
 
-function paint(s, w, a) {
+function paint(s, w, a, act) {
   const st = w.station;
   if (!st || kindOf(st) !== "PAINT") return fail(s, w, a, "I'm not at a paint machine");
   if (!w.holding || w.holding.kind !== "widget") return fail(s, w, a, "I'm not holding a widget to paint");
   if (!COLORS.includes(a.color)) return fail(s, w, a, `there's no ${a.color || "such"} paint`);
-  if (s.wear[st] >= 100) return fail(s, w, a, `${label(st)} needs servicing`);
+  if (wornOut(s, st)) return holdForService(s, w, a, act);
+  // It was just serviced: the paint job starts now.
+  if (act.waited) { w.act = { a, kind: "paint", start: s.t, until: s.t + machineTime(w, "paint") }; emit(s, { type: "work", worker: w.id, kind: "paint", station: st }); return; }
   w.holding.color = a.color; s.version++;
   wearOut(s, w, st);
   ok(s, w, a);
@@ -540,7 +560,7 @@ function assemble(s, w, a, act) {
   if (!st || kindOf(st) !== "ASSEMBLE") return fail(s, w, a, "I'm not at an assembler");
   const items = s.stations[st];
   if (act.crate) { delete act.crate.building; s.version++; return ok(s, w, a); }
-  if (s.wear[st] >= 100) return fail(s, w, a, `${label(st)} needs servicing`);
+  if (wornOut(s, st)) return holdForService(s, w, a, act);
   const boxOf = (c) => items.find((i) => i.kind === "box" && !i.building && i.colors.every((x) => x === c));
   const parts = CRATE.map(boxOf);
   if (parts.some((p) => !p)) {

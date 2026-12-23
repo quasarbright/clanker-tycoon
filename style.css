@@ -233,6 +233,7 @@ body.is-editing .ct-edit-panel { display: flex; flex-direction: column; min-heig
 .ct-title { font: 400 32px/1.1 var(--font-display); }
 .ct-end-note { margin: 8px 0 18px; color: var(--mute); } .ct-end-note:empty { margin: 0 0 12px; }
 .ct-btns { display: flex; gap: 11px; justify-content: center; }
+.ct-leave-note { margin: 14px 0 0; font-size: 14px; color: var(--mute); }
 
 /* the main menu */
 #startScreen { display: block; } #startScreen.is-hidden { display: none; }
@@ -247,6 +248,7 @@ body.is-editing .ct-edit-panel { display: flex; flex-direction: column; min-heig
 /* The log link shows on the main menu, and under the pause card; mid-shift there's no free spot for it. */
 body:has(#startScreen.is-hidden) .ct-log-link { display: none; }
 body:has(#pauseScreen:not(.is-hidden)) .ct-log-link { display: block; left: calc((100% - var(--side) - var(--gap)) / 2); top: calc(50% + 108px); bottom: auto; transform: translateX(-50%); padding: 5px 12px; border-radius: 9px; background: var(--panel); color: var(--ink); }
+body:has(#pauseScreen:not(.is-hidden) #leaveNote:not([hidden])) .ct-log-link { top: calc(50% + 126px); }
 body:has(.ct-side[hidden]):has(#pauseScreen:not(.is-hidden)) .ct-log-link { left: 50%; }
 mike-footer { position: fixed; z-index: 11; left: 0; right: 0; bottom: 4px; padding: 6px !important; font-size: 13px !important; color: #1d4a47 !important; pointer-events: none; } mike-footer a { color: inherit; pointer-events: auto; } mike-footer span { color: #a3211c !important; }
 body:not([data-phase="menu"]) mike-footer, body:has(#startScreen.is-hidden) mike-footer { display: none !important; }

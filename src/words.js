@@ -27,6 +27,9 @@ export const WORDS = {
   crewPay: "Crew pay",
   thisShift: "This shift",
   replayShift: "Replay this shift",
+  backOnShift: "Back on shift", // a robot you took off a shift, scheduled again
+  // on the pause card, under Main Menu, once a run's shift is going
+  leaveNote: "Main Menu starts this shift over when you come back.",
   // the main menu (decision 95); standard game wording (Mike: "Back to the start" → "Main Menu")
   mainMenu: "Main Menu",
   newRun: "New Run",

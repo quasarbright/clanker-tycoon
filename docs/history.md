@@ -306,3 +306,9 @@ for "a gym/gallery where i can see all the visual cases of things", so `gallery.
 and 75 staged states of the real game. A blind playtester got through the tutorial and three
 quarters; a fresh reviewer found that dropping Supply on Pack, the first thing the game asks of you,
 only worked if you aimed at Pack's feet.
+
+The playtest also turned up five rules that read as bugs once the game looked finished: a painter
+whose machine was in storage blamed their own skills, a robot stuck at a worn-out machine said
+"Working", a robot taken off a shift forgot everything, and leaving mid-shift quietly started the
+shift over. Those four were fixed the same day. The fifth, being a few dollars short between shifts
+with no lender in reach, is Mike's to decide.

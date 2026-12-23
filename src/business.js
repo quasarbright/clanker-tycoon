@@ -310,6 +310,7 @@ export function floorLevel(biz) {
   return {
     stations: ["SUPPLY", ...Object.keys(floor.at).filter((k) => k !== "SUPPLY").sort(), "DOCK"],
     positions: positionsOf(floor),
+    stored: [...floor.storage], // yours, but not on the floor: the crew is told (brains.js)
     wearOf: Object.fromEntries(biz.machines.map((x) => [x.key, SHOP.find((m) => m.id === x.id).wear])),
   };
 }

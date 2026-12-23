@@ -156,3 +156,38 @@ test("no Smart anywhere for now (decision 93): not trainable, no robot has it, n
   assert.doesNotMatch(fs.readFileSync(new URL("../src/models.js", import.meta.url), "utf8"), /"smart"/);
   assert.doesNotMatch(fs.readFileSync(new URL("../src/main.js", import.meta.url), "utf8"), /hasAttr\(w, "smart"\)|smartMax/);
 });
+
+// A machine you own that's still in storage (from the facelift playtest).
+const PAINTER = `while (true) { move("SUPPLY"); pickUp("red"); move("PAINT"); paint("blue"); move("PACK"); putDown(); }`;
+test("a painter whose machine is in storage says that, not that they lack the skill", async () => {
+  const calls = fake({ reply: "Sure.", instructions: "paint", problem: "", program: PAINTER }, { problem: "The paint machine's still in storage." });
+  const { s, ws: [vex] } = floor("Crew", "vex");
+  s.level = { ...s.level, stations: s.level.stations.filter((k) => k !== "PAINT"), stored: ["PAINT"] };
+  const r = await compile(s, vex, "Paint red widgets blue.");
+  assert.equal(r.problem, "The paint machine's still in storage.");
+  assert.match(calls[0].system, /In storage, not on the floor yet, so nobody can use it: Paint\./);
+  assert.match(calls[1].prompt, /Paint is still in storage; it has to be placed on the floor/);
+  assert.doesNotMatch(calls[1].prompt, /doesn't have the Painting skill/);
+});
+
+test("a robot without the skill still hears about the skill, machine in storage or not", async () => {
+  const calls = fake({ reply: "Sure.", instructions: "paint", problem: "", program: PAINTER }, { problem: "I can't paint." });
+  const { s, ws: [blip] } = floor("Crew", "blip");
+  s.level = { ...s.level, stations: s.level.stations.filter((k) => k !== "PAINT"), stored: ["PAINT"] };
+  await compile(s, blip, "Paint red widgets blue.");
+  assert.match(calls[1].prompt, /doesn't have the Painting skill/);
+});
+
+test("who reads their instructions again when the floor changes", async () => {
+  const { floorMoved } = await import("../src/brains.js");
+  const { parseProgram } = await import("../src/lang.js");
+  const without = ["SUPPLY", "PACK", "DOCK"], all = [...without, "PAINT"];
+  const stuck = { orders: "Paint reds blue.", compileError: "It's in storage.", floor: without };
+  assert.equal(floorMoved(stuck, { stations: all }), true, "their machine was placed");
+  assert.equal(floorMoved(stuck, { stations: without }), false, "it's still in storage");
+  assert.equal(floorMoved({ ...stuck, orders: "Pack reds." }, { stations: all }), false, "stuck on something else");
+  const working = { orders: "Paint reds blue.", ast: parseProgram(PAINTER), floor: all };
+  assert.equal(floorMoved(working, { stations: without }), true, "their machine went into storage");
+  assert.equal(floorMoved(working, { stations: all }), false);
+  assert.equal(floorMoved({ ...working, ast: parseProgram(HAUL) }, { stations: without }), false, "they never used it");
+});

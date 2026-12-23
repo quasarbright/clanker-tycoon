@@ -2,7 +2,7 @@
 // don't depend on any level's layout or numbers. These change less than the levels do.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newGame, step, setProgram, RULES, toolNamesFor } from "../src/sim.js";
+import { newGame, step, setProgram, RULES, toolNamesFor, needsService } from "../src/sim.js";
 import { parseProgram, checkProgram } from "../src/lang.js";
 import { newQuarter, payShift, closeShift, nextShift, restartShift, shiftPayroll, shippedOf, signed } from "../src/quarter.js";
 
@@ -260,4 +260,42 @@ test("a business floor's layout moves the stations, and an ordinary level puts t
   assert.deepEqual([STATIONS.PACK.x, STATIONS.PACK.y], [34, 56]);
   newGame(FLOOR(), [], 1);
   assert.deepEqual([STATIONS.PACK.x, STATIONS.PACK.y], [home.x, home.y]);
+});
+
+test("at a worn-out machine a painter holds on for a service, then paints; nobody comes and they say so", () => {
+  const src = `move("SUPPLY"); pickUp("red"); move("PAINT"); paint("blue"); move("BIN_1"); putDown(); wait(99);`;
+  for (const serviced of [true, false]) {
+    const g = newGame(FLOOR(), [bot("p", ["painting"])], 1), w = g.workers[0], seen = [];
+    g.wear.PAINT = 100;
+    setProgram(g, w, parseProgram(src));
+    let arrived = null, began = null;
+    while (g.t < 25) {
+      step(g, 1 / 30);
+      if (w.station === "PAINT" && !w.act?.to) arrived ??= g.t;
+      if (arrived && g.t > arrived + 1 && g.t < arrived + 2.5) assert.notEqual(needsService(g, w), false, "holding on at the machine");
+      if (serviced && arrived && g.t > arrived + 3 && !began) g.wear.PAINT = 0;
+      for (const e of g.events.splice(0)) { seen.push(e); if (e.type === "work" && e.kind === "paint") began = g.t; }
+    }
+    if (serviced) {
+      assert.ok(began, "the paint job starts once it's serviced");
+      assert.equal(g.stations.BIN_1.at(-1)?.color, "blue");
+      assert.equal(needsService(g, w), false);
+    } else {
+      assert.ok(!began);
+      const e = seen.find((x) => x.type === "unexpected");
+      assert.equal(e?.reason, "worn");
+      assert.match(e.detail, /worn out and I waited 8 seconds/);
+    }
+  }
+});
+
+test("only a worker who runs the machine is waiting for service, never the one servicing it or passing by", () => {
+  const g = newGame(FLOOR(), [bot("p", ["painting"]), bot("f", ["repair"]), bot("pf", ["painting", "repair"])], 1), [p, f, pf] = g.workers;
+  for (const w of g.workers) Object.assign(w, { station: "PAINT", act: { kind: "wait", a: {} } });
+  assert.deepEqual([p, f, pf].map((w) => needsService(g, w)), [false, false, false], "a machine that still runs");
+  g.wear.PAINT = 100;
+  pf.act = { kind: "service", a: {} };
+  assert.deepEqual([p, f, pf].map((w) => needsService(g, w)), [true, false, false]);
+  p.act = { kind: "moveTo", to: {}, a: {} };
+  assert.equal(needsService(g, p), false);
 });

@@ -13,7 +13,7 @@
 // can change them, and a thought's one-off stays inside them (or the worker comes to your desk).
 // Nothing here is specific to one model.
 import { llm } from "./llm.js";
-import { COLORS, viewFor, toolNamesFor, programStationName, capOf, kindOf } from "./sim.js";
+import { COLORS, STATIONS, viewFor, toolNamesFor, programStationName, capOf, kindOf } from "./sim.js";
 import { parseProgram, checkProgram } from "./lang.js";
 import { dryRun } from "./dryrun.js";
 import { wageOf } from "./wages.js";
@@ -166,13 +166,17 @@ export function ownerLine(L) {
 /** How a robot gets your attention, in their own canned lines: your name, or nothing. */
 export const hey = (L) => (ownerName(L) ? `${ownerName(L)}, ` : "");
 
+/** What you own that isn't on the floor: a painter should say so, not that they can't paint. */
+const storedText = (L) => (L.stored?.length ? `In storage, not on the floor yet, so nobody can use it: ${L.stored.map((k) => STATIONS[k].label).join(", ")}. If your instructions need something that's in storage, don't work around it or say you lack the skill: say in "problem" that it's still in storage and has to be placed on the floor first.
+` : "");
+
 function systemPrompt(h, L) {
   const tools = toolNamesFor(h, L);
   // Primary work this floor has that this worker can't do. Listing it (and asking the model to use
   // it anyway when the instructions want it) is what turns "Blip, pack these" into a compile error
   // the player sees, instead of a program that quietly skips the packing.
   const missing = [["pack", "packing", "PACK"], ["paint", "painting", "PAINT"], ["assemble", "assembly", "ASSEMBLE"]]
-    .filter(([n, k, st]) => L.stations.some((x) => kindOf(x) === st) && !h.skills.includes(k)).map(([n, k]) => [n, k]);
+    .filter(([n, k, st]) => [...L.stations, ...(L.stored ?? [])].some((x) => kindOf(x) === st) && !h.skills.includes(k)).map(([n, k]) => [n, k]);
   const skills = h.skills.length ? h.skills.map((k) => SKILLS[k].label).join(", ") : "none (you can carry things, but not pack, paint, assemble or repair)";
   const colors = (L.colors ?? COLORS).join(", ").replace(/, ([^,]*)$/, " or $1");
   return `${h.persona} You work in a small factory in a management game. You follow the boss's instructions faithfully.
@@ -183,7 +187,7 @@ You drive your robot body with a program, written from your instructions.
 
 The factory:
 ${L.stations.map((k) => `- ${STATION_TEXT[k].replace("{cap}", capOf(L, k))}`).join("\n")}
-There are no other stations. The supply gives out ${colors} widgets. ${SHIP_TEXT[L.ship]}
+There are no other stations. ${storedText(L)}The supply gives out ${colors} widgets. ${SHIP_TEXT[L.ship]}
 You hold one thing at a time.
 
 Your skills: ${skills}.
@@ -285,6 +289,33 @@ const STATION_WORDS = {
   PAINT_2: /\bpaint|\bservic|\bwear|\brepair/i, ASSEMBLE: /\bassembl|\bcrate|\bservic|\bwear|\brepair/i, ASSEMBLE_2: /\bassembl|\bcrate|\bservic|\bwear|\brepair/i,
   BIN_1: /\bbins?\b(?!\s*2)/i, BIN_2: /\bbins?\b(?!\s*1)/i,
 };
+// Work that needs a machine: the skill for it, where it's done, and how instructions ask for it.
+const MACHINE_WORK = {
+  paint: { skill: "painting", at: ["PAINT"], asks: /\bpaint/i },
+  assemble: { skill: "assembly", at: ["ASSEMBLE"], asks: /\bassembl|\bcrate/i },
+  service: { skill: "repair", at: ["PAINT", "ASSEMBLE"], asks: /\bservic|\brepair|\bfix|\bwear|\bworn/i },
+};
+/** Every station a program names, to walk to or to ask about. */
+function stationsNamed(ast) {
+  const out = new Set();
+  (function walk(n) {
+    if (!n || typeof n !== "object") return;
+    if (n.type === "Literal" && Object.hasOwn(STATIONS, n.value)) out.add(n.value);
+    for (const k in n) if (k !== "type") { const v = n[k]; Array.isArray(v) ? v.forEach(walk) : walk(v); }
+  })(ast);
+  return out;
+}
+/**
+ * Has the floor changed under a worker's instructions since they read them (`w.floor`, the stations
+ * then)? Either their routine uses a station that's gone into storage, or they couldn't do their
+ * instructions and something those mention has been placed since.
+ */
+export function floorMoved(w, L) {
+  if (w.ast) return [...stationsNamed(w.ast)].some((k) => !L.stations.includes(k) && (!w.floor || w.floor.includes(k)));
+  const placed = L.stations.filter((k) => w.floor && !w.floor.includes(k));
+  return !!w.compileError && placed.some((k) => STATION_WORDS[k]?.test(w.orders ?? ""));
+}
+
 /** Stations a program walks to that the instructions never mention (none if they mention none). */
 function strayStations(text, ast) {
   const named = Object.keys(STATION_WORDS).filter((k) => STATION_WORDS[k].test(text));
@@ -312,10 +343,18 @@ function checkCode(src, h, L, instructionsText) {
   const other = problems.filter((p) => p.kind !== "skill");
   if (other.length) return { problem: other.map((p) => p.message).join("; "), kind: "model" };
   if (skill) {
+    const action = skill.message.match(/^(\w+)\(/)?.[1];
+    // They know how, but the machine isn't on the floor: that's what's wrong, not their skills.
+    const m = MACHINE_WORK[action];
+    if (m && h.skills.includes(m.skill) && !L.stations.some((k) => m.at.includes(kindOf(k)))) {
+      if (instructionsText && !m.asks.test(instructionsText)) return { problem: `${action}() needs a machine that isn't on this floor; leave that out`, kind: "model" };
+      const stored = (L.stored ?? []).find((k) => m.at.includes(kindOf(k)));
+      const it = STATIONS[stored ?? m.at[0]].label;
+      return { problem: stored ? `${it} is still in storage; it has to be placed on the floor before anyone can use it` : `there's no ${it} machine on this floor`, kind: "skill" };
+    }
     // It's only the instructions' fault if they actually ask for that work; otherwise the model
     // reached for a tool on its own, and that's worth a repair.
     const asked = { pack: /\bpack|\bbox/i, paint: /\bpaint/i }[skill.message.match(/^(\w+)\(/)?.[1]];
-    const action = skill.message.match(/^(\w+)\(/)?.[1];
     const need = { pack: "packing", paint: "painting" }[action];
     if (instructionsText && asked?.test(instructionsText)) {
       return { problem: need ? `they ask for ${action}ing, and ${h.name} doesn't have the ${SKILLS[need].label} skill` : skill.message, kind: "skill" };

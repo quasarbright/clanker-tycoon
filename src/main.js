@@ -4,9 +4,9 @@
 // instructions, and they do the work too. A level ends when today's order is filled.
 import {
   newGame, step, applyLayout, resume, setProgram, setNow, goToDesk, atDesk, addWorker, removeWorker, playerGo, playerWalkTo,
-  playerSteer, playerDo, orderLineText, actProgress, STATIONS, RULES, COLORS, capOf, kindOf, CRATE,
+  playerSteer, playerDo, orderLineText, actProgress, needsService, STATIONS, RULES, COLORS, capOf, kindOf, CRATE,
 } from "./sim.js";
-import { CANDIDATES, SKILLS, ATTRIBUTES, compile, respond, misfit, ownerName } from "./brains.js";
+import { CANDIDATES, SKILLS, ATTRIBUTES, compile, respond, misfit, floorMoved, ownerName } from "./brains.js";
 import { fitsContracts } from "./dryrun.js";
 import { LEVELS } from "./levels.js";
 import { backendLabel, useFakeLlm, BACKEND } from "./llm.js";
@@ -259,8 +259,17 @@ let endState = null; // what Continue resumes from while a shift's end card is u
 let restoredCrew = null; // the crew from a save, for the next shift laid out
 
 /** The crew's instructions and conversations, as a save keeps them. */
-const crewState = () => game?.level?.contracts ? game.workers.map((w) => ({ id: w.id, hire: w.hire, orders: w.orders, scope: w.scope, compileError: w.compileError, misfit: w.misfit,
-  memory: w.memory, ast: w.ast, log: (w.log ?? []).slice(-60), seen: Math.min(w.seen ?? 0, 60) })) : restoredCrew;
+const crewState = () => game?.level?.contracts ? game.workers.map(robotState) : restoredCrew;
+/** One robot's instructions and conversation. `unread`: they were still reading when this was kept. */
+const robotState = (w) => ({ id: w.id, hire: w.hire, orders: w.orders, scope: w.scope, compileError: w.compileError, misfit: w.misfit, floor: w.floor, unread: !!w.compiling,
+  memory: w.memory, ast: w.ast, log: (w.log ?? []).slice(-60), seen: Math.max(0, (w.seen ?? 0) - Math.max(0, (w.log?.length ?? 0) - 60)) });
+/** Give a robot on the floor what was kept of them. */
+function restoreRobot(w, old) {
+  Object.assign(w, { orders: old.orders, scope: old.scope, compileError: old.compileError, misfit: old.misfit, floor: old.floor, unread: old.unread, memory: old.memory, draft: null });
+  if (old.ast && !old.compileError) setProgram(game, w, old.ast);
+  w.log = old.log ?? [];
+  w.seen = old.seen;
+}
 /** The quarter in progress, as Continue should find it: the start of the shift to play next. */
 function playState() {
   if (!playOffers || !quarter || !level?.contracts) return null;
@@ -762,16 +771,29 @@ function hire(id) {
   keepTyped();
   const w = addWorker(game, c);
   logEvent(null, "hire", { worker: id });
+  // Taken off a shift earlier in this run: they come back with their instructions and conversation.
+  const kept = level.contracts && biz?.offShift?.[id];
+  if (kept) {
+    delete biz.offShift[id];
+    restoreRobot(w, kept);
+    const newQuarter = kept.quarter !== biz.quarters;
+    if (w.log.length) logLine(w, "sys", newQuarter ? "New quarter" : WORDS.backOnShift, "divider");
+    checkCrew([w], { newQuarter });
+  }
   rebuildCrew();
   openChat(w.id);
 }
 function fire(id) {
   if (started) return;
   keepTyped();
+  const w = worker(id);
+  // Their instructions and conversation stay with your business, for the next time they're on.
+  if (level.contracts && biz && w) (biz.offShift ??= {})[id] = { ...robotState(w), quarter: biz.quarters };
   removeWorker(game, id);
   logEvent(null, "fire", { worker: id });
   ui.open = null;
   rebuildCrew();
+  if (level.contracts) saveNow();
 }
 function rebuildCrew() {
   buildFloor();
@@ -970,6 +992,7 @@ function cardState(w) {
   if (!started) return ["Ready", "is-ok"];
   // A jammed line says so, and a worker holding on says what for, instead of "Working" (Pam, from
   // Darby's playtest, 2026-12-04). The words match the floor's waiting tag.
+  if (servicing(w)) return ["Waiting for service", "is-need"];
   if (game.stalled) return ["Line stopped", "is-bad"];
   if (actProgress(game, w)?.waiting) return [`Waiting for ${waitingFor(w)}`, "is-need"];
   if (w.now) return ["Doing a one-off", "is-ok"];
@@ -1080,28 +1103,55 @@ const alive = (g, w) => g === game && g.workers.includes(w);
  * One that doesn't needs new instructions (red chip, Start waits) and says what doesn't fit, in
  * their own words (Pam, from Darby's playtest, 2026-12-04).
  */
-function checkFit() {
+function checkFit(crew) {
   const g = game;
-  for (const w of g.workers) {
+  for (const w of crew) {
     if (!w.ast || w.compileError) continue;
     const fit = fitsContracts(g.level, w.hire, g.workers.map((x) => x.hire), w.ast, w.scope || w.orders);
     if (fit.ok) continue;
     w.misfit = true;
     w.compileError = fit.why;
     w.gen = null; w.ast = null;
-    w.compiling = (w.compiling || 0) + 1; // they're reading the new contracts
-    showBusy(w);
-    misfit(g, w, fit.why).then((said) => {
-      if (!alive(g, w)) return;
-      w.compiling--;
-      showBusy(w);
-      if (w.misfit) logLine(w, "them", said, "problem");
-    });
+    sayMisfit(g, w);
   }
+}
+function sayMisfit(g, w) {
+  w.compiling = (w.compiling || 0) + 1; // they're reading the new contracts
+  showBusy(w);
+  misfit(g, w, w.compileError).then((said) => {
+    if (!alive(g, w)) return;
+    w.compiling--;
+    showBusy(w);
+    if (w.misfit) logLine(w, "them", said, "problem");
+  });
+}
+
+/**
+ * Robots coming onto a floor with instructions they already had. If a machine those need was placed
+ * or put in storage since they read them (or they never finished reading), they read them again.
+ * In a new quarter, everyone's routine is checked against its contracts.
+ */
+function checkCrew(crew, { newQuarter }) {
+  const fit = [];
+  for (const w of crew) {
+    const unread = w.unread;
+    w.unread = false;
+    if (unread && w.misfit) sayMisfit(game, w);
+    else if (unread ? w.orders : floorMoved(w, level)) rereadInstructions(w, { fit: newQuarter || w.misfit });
+    else fit.push(w);
+  }
+  if (newQuarter) checkFit(fit);
+}
+/** The same instructions, read again on the floor as it is now. */
+async function rereadInstructions(w, { fit }) {
+  const g = game;
+  logLine(w, "sys", "The floor changed, so they're reading their instructions again.");
+  await giveInstructions(w, (w.ast && w.scope) || w.orders, { again: true });
+  if (fit && alive(g, w)) checkFit([w]);
 }
 
 /** New instructions: the worker writes a program for them. Mid-shift, they switch over to it. */
-async function giveInstructions(w, text) {
+async function giveInstructions(w, text, { again = false } = {}) {
   const g = game;
   // Record the instructions now, before the model answers, so coworkers who get theirs at the same
   // time see them. (Without this Pip, told to pack and ship, saw nobody hauling and fetched widgets
@@ -1111,7 +1161,9 @@ async function giveInstructions(w, text) {
   w.compileError = null;
   w.misfit = false;
   w.compiling = (w.compiling || 0) + 1;
-  logLine(w, "you", text);
+  if (!again) logLine(w, "you", text);
+  if (again) { w.gen = null; w.ast = null; } // the floor changed: the old routine is out until they've read it
+  w.floor = [...g.level.stations];
   clearBubble(w);
   showBusy(w);
   let r;
@@ -1211,7 +1263,7 @@ function deskLine(ev) {
   if (ev.reason === "ended") return "I've done everything you told me, but the order isn't done yet. What should I do next?";
   if (ev.reason === "stuck") return `I keep running into trouble: ${ev.detail}. What should I do?`;
   if (ev.reason === "stalled") return "Nothing's moving on the floor and I don't know why. What should I do?";
-  if (ev.reason === "full") return `${ev.detail}. What should I do?`;
+  if (ev.reason === "full" || ev.reason === "worn") return `${ev.detail}. What should I do?`;
   return "I got tangled up in my instructions. Can you tell me again, another way?";
 }
 
@@ -1222,6 +1274,7 @@ function onUnexpected(w, ev) {
   if (!repeat && budgetOf(w).n > 0) {
     const text = ev.reason === "ended" ? `${ev.detail}.` : ev.reason === "stuck" ? `you keep failing: ${ev.detail}.`
       : ev.reason === "stalled" ? `${ev.detail}, and the order isn't done. Is something you're doing (or waiting for) holding up the line?`
+      : ev.reason === "worn" ? `${ev.detail}. Nobody has come.`
       : ev.reason === "full" ? `${ev.detail}. Nobody has made room. Is your routine waiting on something only you could do (like packing what's there first)?`
       : `your program broke down (${ev.detail}), so you've stopped working.`;
     think(w, { kind: "unexpected", text }, problem);
@@ -1383,8 +1436,15 @@ function snapshot() {
 }
 
 const HOURGLASS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12M6 22h12M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/** Stuck at a worn-out machine? Between two actions, the last answer stands, so the words don't blink. */
+function servicing(w) {
+  const now = started && !game.over ? needsService(game, w) : false;
+  if (now !== null) w._service = now;
+  return !!w._service;
+}
 /** What a worker holding on at a station is waiting for, as HTML for their tag. */
 function waitingFor(w) {
+  if (servicing(w)) return "service";
   const a = w.act?.a ?? {};
   const dot = (c) => `<span class="ct-dot c-${c}"></span>`;
   if (a.action === "putDown") return "room";
@@ -1409,7 +1469,7 @@ function render() {
     const bar = bot.querySelector(".ct-bot-bar");
     bar.classList.toggle("is-on", !!working);
     if (working) bar.firstElementChild.style.transform = `scaleX(${pr.p})`;
-    const wait = pr?.waiting ? waitingFor(w) : "";
+    const wait = pr?.waiting || servicing(w) ? waitingFor(w) : "";
     if (bot._wait !== wait) {
       bot._wait = wait;
       bot.querySelector(".ct-wait")?.remove();
@@ -1529,16 +1589,13 @@ function openLevel(L, { again = false, shift = "restart", keepCrew = false, rela
   for (const old of crew) {
     // Skills trained between quarters come with them.
     const w = addWorker(game, L.roster?.[old.id] ?? old.hire);
-    Object.assign(w, { orders: old.orders, scope: old.scope, compileError: old.compileError, misfit: old.misfit, memory: old.memory, draft: null });
-    if (old.ast && !old.compileError) setProgram(game, w, old.ast);
+    restoreRobot(w, old);
     // The conversation carries on from shift to shift, with a divider where the new one starts.
-    w.log = old.log ?? [];
-    w.seen = old.seen;
     // A new quarter says so, never "Shift 1, again" (Darby's playtest, 2026-12-04).
     if (keepCrew) logLine(w, "sys", "New quarter", "divider");
     else if (ran) logLine(w, "sys", quarter && shift !== "new" ? `Shift ${quarter.shift}${shift === "restart" ? ", again" : ""}` : "New shift", "divider");
   }
-  if (keepCrew && L.contracts) checkFit();
+  if (L.contracts) checkCrew(game.workers, { newQuarter: keepCrew });
   startShift(L, { again, crew: crewSummary(), quarter: quarter ? { shift: quarter.shift, money: Math.floor(quarter.money), done: quarter.done } : undefined,
     contracts: L.contracts ? { picked: L.contracts.map(({ id, color, count, pay }) => ({ id, color, count, pay })), machines: biz?.machines.map((x) => x.key) ?? [], floor: biz?.floor.at } : undefined });
   started = false;
@@ -2468,6 +2525,8 @@ function setPaused(p) {
   paused = p;
   keysDown.clear();
   if (game) playerSteer(game, 0, 0);
+  // Leaving a run's shift once it's going starts it over: say so by the button.
+  $("#leaveNote").hidden = !(phase === "run" && level?.contracts);
   $("#pauseScreen").classList.toggle("is-hidden", !p);
 }
 
