@@ -45,7 +45,7 @@ const machine = (name, note, make, { stock = [], building, paints } = {}) => ({ 
     if (painted) { painted.visible = work; painted.rotation.y = t * 7; }
   } };
 } });
-const still = (name, note, make, { spin = 0.5, tick } = {}) => ({ name, note, make() { const o = make(); o.userData.build?.(1); return { o, spin, tick: (dt, t) => tick?.(o, dt, t) }; } });
+const still = (name, note, make, { spin = 0, tick } = {}) => ({ name, note, make() { const o = make(); o.userData.build?.(1); return { o, spin, tick: (dt, t) => tick?.(o, dt, t) }; } });
 const skillsText = (h) => [...h.skills, ...h.attributes].map((k) => (SKILLS[k] ?? ATTRIBUTES[k])?.label ?? word(k)).join(", ") || "No skills";
 const some = (n, f) => Array.from({ length: n }, (_, i) => () => f(COLORS[i % 3]));
 
@@ -82,8 +82,8 @@ const MODELS = [
     ...Object.keys(M.TOOL).filter((k) => SKILLS[k]).map((k) => still(`${SKILLS[k].label ?? word(k)} tool`, "Carried by robots with the skill", () => M.group(M.TOOL[k]()))),
   ]],
   ["props", "Desk and truck", "Drag one to turn it.", null, [
-    still("Your desk", "Robots come here with questions", () => M.desk("Mike"), { spin: 0 }),
-    still("The truck", "Boxes hop in at the Dock", M.truck, { spin: 0.3, tick: (o, dt) => o.userData.wheels.forEach((w) => { w.rotation.z -= dt * 3; }) }),
+    still("Your desk", "Robots come here with questions", () => M.desk("Mike")),
+    still("The truck", "Boxes hop in at the Dock", M.truck, { tick: (o, dt) => o.userData.wheels.forEach((w) => { w.rotation.z -= dt * 3; }) }),
   ]],
 ];
 
@@ -140,7 +140,7 @@ function showModels([, , , states, list]) {
   tiles = list.map((entry) => {
     const el = document.createElement("div");
     el.className = "g-tile";
-    el.innerHTML = `<canvas width="${PX * 2}" height="${PX * 2}"></canvas><b>${entry.name}</b><span>${entry.note}</span>`;
+    el.innerHTML = `<canvas width="${PX * 2}" height="${PX * 2}"></canvas>${states === POSES ? `<i class="ct-mark is-q">?</i>` : ""}<b>${entry.name}</b><span>${entry.note}</span>`;
     grid.append(el);
     const canvas = el.querySelector("canvas"), model = entry.make();
     model.tick(0.1, 0, "Carrying"); // the tallest it gets, so nothing leaves the frame
@@ -206,7 +206,7 @@ function open(id) {
   } else {
     $("#sizes").hidden = true;
     state = page.model[3]?.[0] ?? null;
-    choices($("#states"), page.model[3], state, (v) => { state = v; });
+    choices($("#states"), page.model[3], state, (v) => { state = v; $(".g-grid").dataset.state = v; });
     choices($("#light"), ["Day", "Night"], light, setLight);
     showModels(page.model);
   }

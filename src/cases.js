@@ -80,6 +80,7 @@ function finish(all, share = 0.4) {
 async function settle(all, o) {
   await onPlan({ crew: ["blip", "pip"], ...o });
   ct.quarter.shift = ct.level.quarter.shifts;
+  ct.showShift();
   await Promise.all(["blip", "pip"].map(brief));
   ct.begin();
   finish(all);

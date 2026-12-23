@@ -26,9 +26,10 @@
     .g-stage { position: relative; min-height: 0; overflow: hidden; border-radius: 22px; }
     .g-frame { position: absolute; left: 50%; top: 50%; border: 0; border-radius: 14px; box-shadow: var(--shade); background: var(--panel); transform-origin: 0 0; }
     .g-grid { position: absolute; inset: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; align-content: start; padding: 2px 2px 14px; scrollbar-width: thin; }
-    .g-tile { border: 0; padding: 0 0 13px; background: var(--panel); border-radius: 18px; box-shadow: var(--shade); text-align: center; display: grid; grid-template-rows: auto auto 1fr; }
+    .g-tile { position: relative; border: 0; padding: 0 0 13px; background: var(--panel); border-radius: 18px; box-shadow: var(--shade); text-align: center; display: grid; grid-template-rows: auto auto 1fr; }
     .g-tile canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 18px 18px 0 0; background: var(--card); cursor: grab; touch-action: none; } .g-tile canvas:active { cursor: grabbing; }
     .g-tile b { font-size: 16px; padding: 10px 12px 0; } .g-tile span { font-size: 14px; color: var(--mute); padding: 0 12px; line-height: 1.3; }
+    .g-tile .ct-mark { left: 56%; top: 12px; bottom: auto; font-style: normal; } .g-grid:not([data-state="Thinking"]) .ct-mark { display: none; }
     .g-foot { padding: 6px 18px 10px; font-size: 13px; }
     .g-foot mike-footer { position: static; color: var(--mute) !important; pointer-events: auto; display: block !important; } body:not([data-phase]) .g-foot mike-footer { display: block !important; }
   </style>

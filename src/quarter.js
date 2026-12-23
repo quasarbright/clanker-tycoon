@@ -39,9 +39,11 @@ export function restartShift(q) {
   q.done = [...q.start.done];
 }
 
-export const money = (n) => `$${Math.max(0, Math.floor(n))}`;
+/** Every dollar amount the player reads goes through here: "$1,830". */
+export const usd = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+export const money = (n) => usd(Math.max(0, Math.floor(n)));
 /** Money coming in or going out, with its sign: "+$150", "−$15" (a real minus sign, never a hyphen). */
-export const signed = (n) => `${n < 0 ? "\u2212" : "+"}$${Math.abs(Math.round(n))}`;
+export const signed = (n) => `${n < 0 ? "\u2212" : "+"}${usd(Math.abs(n))}`;
 
 /** How much of the quarter has shipped: `counts` and `done` per order line. { total, now }; extra
  *  boxes of a finished line don't count. */

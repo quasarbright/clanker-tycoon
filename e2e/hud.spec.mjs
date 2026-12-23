@@ -75,3 +75,39 @@ test("working alone: once the shift runs there's no empty crew panel and nobody 
   await expect(page.locator("#yellForm")).toBeHidden();
   await expect(page.locator("#hands")).toBeVisible();
 });
+
+test("what you can do sits beside you: never over the machine you're at, whose tooltip stays away; a worn-out machine offers no paint", async ({ page }) => {
+  for (const id of ["you-supply", "you-carry", "you-paint-choices"]) {
+    await page.goto(`/?case=${id}`);
+    await expect(page.locator(`body[data-case="${id}"]`)).toBeAttached();
+    const r = await page.evaluate(() => {
+      ct.scene.world.settle(); ct.step(0);
+      const st = ct.game.player.station, m = ct.scene.machine(st), el = document.querySelector(`.ct-st[data-key="${st}"]`);
+      const a = document.querySelector("#hands .ct-hands-acts .ct-btn").getBoundingClientRect(), you = ct.scene.person("you");
+      const other = [...document.querySelectorAll(".ct-st")].filter((e) => e !== el);
+      return { beside: a.left >= you.x + you.w, low: a.top > m.y + m.h * 0.5, tip: el.dataset.tooltip ?? null, others: other.every((e) => e.dataset.tooltip) };
+    });
+    expect(r, id).toEqual({ beside: true, low: true, tip: null, others: true });
+  }
+  const labels = await page.evaluate(() => { ct.game.wear[ct.game.player.station] = 100; return ct.playerActions().map((a) => a.label); });
+  expect(labels[0]).toBe("Service the machine");
+  expect(labels.join()).not.toContain("Paint ");
+});
+
+test("everything on a shop card stays inside it, at every size, broke or not", async ({ page }) => {
+  for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 2560, height: 1440 }]) {
+    await page.setViewportSize(size);
+    for (const id of ["board-open", "board-broke", "board-crates"]) {
+      await page.goto(`/?case=${id}`);
+      await expect(page.locator(`body[data-case="${id}"]`)).toBeAttached();
+      const out = await page.evaluate(async () => {
+        await document.fonts.ready;
+        return [...document.querySelectorAll(".ct-biz-bot")].flatMap((c) => {
+          const r = c.getBoundingClientRect();
+          return [...c.querySelectorAll("*")].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.right > r.right - 4 || b.bottom > r.bottom - 1); }).map((e) => `${c.querySelector("b").textContent}: ${e.className || e.tagName}`);
+        });
+      });
+      expect(out, `${id} at ${size.width}`).toEqual([]);
+    }
+  }
+});

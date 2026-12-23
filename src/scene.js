@@ -21,7 +21,9 @@ const P = (x, y, z) => world.toPx(new T.Vector3(x, y, z));
 
 /** The room a panel leaves the floor: between the bar at the top, whatever is docked at the bottom,
  *  and the crew panel when it's up. */
+let held = null;
 function stage() {
+  if (held) return held;
   const side = document.querySelector(".ct-side"), dock = document.querySelector(".ct-dock");
   const s = side?.getBoundingClientRect(), d = dock?.getBoundingClientRect();
   const w = (s?.width ? s.left : world.w) - 36, bottom = d?.height ? d.top : world.h - 14;
@@ -56,6 +58,8 @@ export const scene = {
     if (now) world.settle();
   },
   get shot() { return shot; },
+  /** Keep the floor where it is on the screen while a machine is dragged straight on it. */
+  hold(on) { held = null; if (on) held = stage(); },
   show(game, level, { name, owner } = {}) { factory.load(game, level); factory.setName(name, owner); },
   /** Paint every sign again (the display font has just loaded). */
   repaint() {
@@ -80,6 +84,11 @@ export const scene = {
   },
   desk: () => rectOf(X(DESK.x) - 1.15, X(DESK.x) + 1.15, 0, 0.75, Z(60) - 0.45, Z(60) + 0.45),
   slot: (i) => rectOf(X(SLOTS[i].x) - 1.08, X(SLOTS[i].x) + 1.08, 0, 0, Z(SLOTS[i].y) - 0.76, Z(SLOTS[i].y) + 0.76),
+  /** A machine standing in slot `i`, sign and all. */
+  tile(i) {
+    const x = X(SLOTS[i].x), z = Z(SLOTS[i].y);
+    return rectOf(x - 0.94, x + 0.94, 0, 1.95, z - 0.56, z + 0.6);
+  },
   item(id) {
     const o = factory.items.get(id)?.o;
     if (!o) return null;

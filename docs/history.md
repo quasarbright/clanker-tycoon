@@ -290,3 +290,19 @@ the fun because then you, like, barely make a contract." (Later he added: "I did
 mid-shift is the fun. I said it was fun... It could get annoying.") His next question was about scale, so
 foremen went on the drawing board, with a drop-in link so he can play a big factory without the
 grind of getting there (decision 104).
+
+## The facelift (2026-12-23)
+
+Mike asked for "an interactive mock artifact for a complete opus 5.6 facelift" with "an interactive
+tour of everything", and got a 13-stop tour of the game as a 3D toy factory, running a copy of the
+real sim. "i love this interactive mock thing, well done", followed by a list: the signed contract's
+yellow outline, a purple night, robots that "look a little weird", walls that "look like a dance
+studio", a foreman's headband ("that could be a hardhat"), and a truck that "drives into the next
+line lol". Round two fixed those, and he said: "looks good. build".
+
+The flat floor of cards and SVG faces became a three.js scene the same day, with the sim untouched:
+the page still has an element for every station and robot, now placed over the 3D ones. He also asked
+for "a gym/gallery where i can see all the visual cases of things", so `gallery.html` shows every model
+and 75 staged states of the real game. A blind playtester got through the tutorial and three
+quarters; a fresh reviewer found that dropping Supply on Pack, the first thing the game asks of you,
+only worked if you aimed at Pack's feet.

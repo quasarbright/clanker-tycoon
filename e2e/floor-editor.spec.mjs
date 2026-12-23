@@ -212,3 +212,35 @@ test("the Supply and Pack swap hint is quarter 1 only; Drag to move stays every 
   await expect(supply.locator(".ct-move-tip")).toBeVisible();
   await expect(supply.locator(".ct-move-tip")).toHaveText("Drag to move");
 });
+
+test("dropping one machine on another works wherever you aim: its sign, its middle or its foot, slow or quick, and the floor holds still", async ({ page }) => {
+  await toPlan(page);
+  await settled(page);
+  for (const grabAt of [0.5, 0.8]) for (const dropAt of [...(grabAt === 0.5 ? [0.12] : []), 0.35, 0.5, 0.65, 0.85]) {
+    await page.evaluate(() => { Object.assign(ct.biz.floor, { at: { SUPPLY: 5, PACK: 3, BIN_1: 0, BIN_2: 6 }, storage: [] }); ct.relayout(); });
+    await settled(page);
+    // The machines glide back to their slots first.
+    let was = null;
+    await expect.poll(async () => { const now = (await page.locator('.ct-st[data-key="SUPPLY"]').boundingBox()).x, still = now === was; was = now; return still; }, { intervals: [250] }).toBe(true);
+    const a = await page.locator('.ct-st[data-key="SUPPLY"]').boundingBox(), b = await page.locator('.ct-st[data-key="PACK"]').boundingBox();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height * grabAt); await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height * dropAt, { steps: grabAt === 0.5 ? 2 : 8 });
+    await page.evaluate(() => ct.step(0));
+    const dock = await page.evaluate(() => ct.scene.at(89, 37).x);
+    await page.waitForTimeout(200);
+    expect(await page.evaluate(() => ct.scene.at(89, 37).x)).toBeCloseTo(dock, 0);
+    await page.mouse.up();
+    expect(await page.evaluate(() => [ct.biz.floor.at.SUPPLY, ct.biz.floor.at.PACK]), `grabbed at ${grabAt}, dropped at ${dropAt}`).toEqual([3, 5]);
+  }
+});
+
+test("quarter 1, alone: Edit floor still has its storage", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => { ct.license("Clank & Sons", "Mike"); ct.goLevel(7); });
+  await page.locator("[data-contract]").first().click();
+  await page.click("#boardGo");
+  await page.click("#editFloorBtn");
+  await expect(page.locator("#storage")).toBeVisible();
+  await page.click("#doneEditBtn");
+  await expect(page.locator(".ct-side")).toBeHidden();
+});

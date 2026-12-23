@@ -170,3 +170,19 @@ test("every second shift of a quarter is a night shift, in looks only", async ({
   for (const id of ["plan-ready", "plan-night"]) { await page.goto(`/?case=${id}`); await expect(page.locator(`body[data-case="${id}"]`)).toBeAttached(); seen.push(await page.evaluate(() => document.body.classList.contains("night"))); }
   expect(seen).toEqual([false, true]);
 });
+
+test("money is written one way: thousands get a comma everywhere", async ({ page }) => {
+  await page.goto("/");
+  for (const id of ["menu-saves", "load", "bot-crowd", "end-shipped", "end-over", "board-signed"]) {
+    await page.goto(`/?case=${id}`);
+    await expect(page.locator(`body[data-case="${id}"]`)).toBeAttached();
+    expect(await page.evaluate(() => document.body.innerText.match(/\$\d{4,}/g)), id).toBeNull();
+  }
+});
+
+test("a lesson is named once, in the lesson bar", async ({ page }) => {
+  await page.goto("/?case=tutorial");
+  await expect(page.locator('body[data-case="tutorial"]')).toBeAttached();
+  await expect(page.locator("#lessonBar")).toBeVisible();
+  await expect(page.locator("#levelName")).toBeHidden();
+});

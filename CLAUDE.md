@@ -94,6 +94,19 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
 - **Humor:** the punchline is one of the game's own mechanics, said in a dry, official voice;
   never a generic business joke. The gold-standard examples are in `docs/humor.md` (Mike,
   2026-11-18: "this is the gold standard").
+- **The factory is a toy-like 3D place** (Mike, 2026-12-23, on the facelift mock: "overall amazing
+  job", then "looks good. build"). Every screen sits in or over the 3D floor (three.js); paper cards
+  are for the license, contracts, the recap and the newspaper. His corrections, which still hold:
+  a signed contract shows a signature and a stamp, never a yellow outline; night is charcoal, never
+  purple; a hard hat means a boss (foremen too, when they come), never a headband; brick walls and
+  concrete floor; Supply is an open crate you take from; Paint shows wear on a dial; trucks never
+  drive into the next line; headlines need real space between words. Every second shift of a
+  quarter is a night shift, in looks only.
+- **The gallery** (Mike, 2026-12-23: "a gym/gallery where i can see all the visual cases of things. 3D
+  models, and ui states and actions"): `gallery.html`. Model pages draw the game's own models, and
+  every screen is the real game opened on a case from `src/cases.js` (`?case=<id>`, which never
+  touches saves, logs or a model). A new model, screen or state gets a page or a case in the same
+  change; `e2e/gallery.spec.mjs` opens every case.
 - **Look and feel: charming, cute, industrial, almost slapstick** (Mike, 2026-11-18: "I like the
   direction we're going with the license and stamp and the newspaper ... let's lean more into this
   going forward, it'll be good for charm and personality and identity"). Paperwork and physical
@@ -262,6 +275,12 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
 
 ## Working on this repo
 
+- **Where the look lives:** `style.css` (every screen), `src/models.js` (every 3D model),
+  `src/factory.js` (draws the sim's state each frame, and how robots move), `src/world.js` (light,
+  camera, day and night), `src/scene.js` (where 3D things are on the screen: main.js keeps stations,
+  robots and tags as ordinary elements on top, so clicks, drags, tooltips and tests work on those),
+  `src/pictures.js` (little pictures of the models for lists and cards). Dollar amounts go through
+  `usd` in `src/quarter.js`. Tests set `window.ctSlowDraw` so software 3D doesn't slow them down.
 - Run: `node server.mjs`, open http://localhost:8473. Model calls go through `claude -p` on Mike's
   plan; `src/llm.js` also has an OpenRouter path for a future web build.
 - **Play logs:** every shift Mike plays is logged to `logs/play/<date>.jsonl` (gitignored): each line

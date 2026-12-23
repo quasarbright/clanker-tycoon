@@ -51,7 +51,7 @@ export const LEVELS = [
     ship: "widgets", colors: ["red"], order: [{ color: "blue", count: 2 }],
     pool: [], wear: 100,
     start: "The order wants blue, and the supply only gives out red. Carry a red widget to the <b>Paint</b> machine, paint it blue, and ship it from the <b>Dock</b>.",
-    worn: "Every job wears the paint machine (the bar along its bottom), and this one is worn out. Stand at <b>Paint</b> and <b>Service</b> it, then paint the next one.",
+    worn: "Every job wears the paint machine (the dial on its side), and this one is worn out. Stand at <b>Paint</b> and <b>Service</b> it, then paint the next one.",
   },
   {
     id: 5, name: "Full floor",

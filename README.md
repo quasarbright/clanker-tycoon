@@ -38,7 +38,7 @@ It only listens on 127.0.0.1.
 For now the levels are a tutorial, kept minimal. Each one is a fixed order, scored by time. Before
 you press **Start** you hire (on levels with robots) and write instructions; Start begins the clock,
 you and the crew start moving, and hiring closes. Robots cost wages while the shift runs (shown as
-labor cost). Walk with WASD / arrow keys or by clicking; use the action bar under the floor (Space
+labor cost). Walk with WASD / arrow keys or by clicking; use the buttons beside you (Space
 for the first action, number keys for the rest). Picking up and putting down are instant; packing,
 painting and servicing show their progress. At Pack, click the widgets you want boxed.
 
@@ -59,3 +59,8 @@ $3/min plus $2 for each. Levels are in `src/levels.js`; progress is kept in memo
 
 - The Strong attribute (carry two) isn't built.
 - Calls take 3–7 s, since `claude -p` can't turn thinking off. Over the API, thinking can be off.
+
+## Gallery
+
+`gallery.html` (http://localhost:8473/gallery.html) shows every 3D model, and every screen and state of the
+game, staged. Cases live in `src/cases.js`.

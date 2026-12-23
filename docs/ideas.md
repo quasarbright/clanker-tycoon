@@ -125,6 +125,12 @@ Agreed direction, not built yet. Roughly in roadmap order.
   crew, machines and instructions in place, so Mike can playtest scale. Built with foremen.
 - **Experience.** Shifts worked, shown on the card (issue #4).
 
+- **Loose ends from the facelift playtest** (2026-12-23, not built; rules, not looks). A painter told to
+  paint while the machine is still in storage says they lack the skill, and placing it doesn't clear
+  the error. A robot stuck at a worn-out machine still says "Working" in the crew list. Taking a robot
+  off for a shift loses their instructions. Between shifts you can be a few dollars short of Start
+  with no lender in reach. Leaving mid-shift restarts the shift without saying so.
+
 ## Maybe
 
 Ideas worth keeping that aren't planned yet.

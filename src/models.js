@@ -559,10 +559,12 @@ const MACHINE = {
     for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(rbox(0.13, 0.68, 0.13, dk, x * (W / 2 - 0.01), 0.42, zc + z * (D / 2 - 0.01), 0.02));
     // what's inside, painted on the front
     g.add(rbox(0.56, 0.44, 0.03, mat(C.cream, 0.7), 0, 0.41, zc + D / 2 + 0.045, 0.02));
-    const pic = widget(colors[0]);
-    pic.scale.setScalar(1.05);
-    at(pic, 0, 0.41, zc + D / 2 + 0.05, Math.PI / 2);
-    g.add(pic);
+    colors.forEach((c, i) => {
+      const pic = widget(c), n = colors.length;
+      pic.scale.setScalar(n > 1 ? 0.62 : 1.05);
+      at(pic, n > 1 ? [-0.14, 0.14, 0][i] : 0, n > 1 ? [0.5, 0.5, 0.32][i] : 0.41, zc + D / 2 + 0.05, Math.PI / 2);
+      g.add(pic);
+    });
     const heap = group(rbox(W - 0.16, 0.1, D - 0.16, mat("#a8261c", 0.7), 0, 0.52, zc, 0.03));
     let a = 5;
     const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647;

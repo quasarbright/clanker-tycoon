@@ -18,7 +18,7 @@ import { ownerHeadSVG, ownerPhoto } from "./looks.js";
 import { pic, faceHTML } from "./pictures.js";
 import { scene } from "./scene.js";
 import { demoGame, DEMO_LEVEL } from "./demo.js";
-import { newQuarter, shiftPayroll, payShift, closeShift, nextShift, restartShift, money, signed as signedText, shippedOf, shiftCost } from "./quarter.js";
+import { usd, newQuarter, shiftPayroll, payShift, closeShift, nextShift, restartShift, money, signed as signedText, shippedOf, shiftCost } from "./quarter.js";
 import { LENDER, payBackOf, SHOP, shiftsOf, shiftsText, newBusiness, board, hasMachine, missingFor, trainableNow, canAdd, floorLevel, buy, owns, quarterLevel, payouts, settle, borrow, repayOf, forecast, debtOf, shareOf,
   RECRUITS, recruitPrice, TRAIN_PRICE, OPENS, isOpen, justOpened, TRAINABLE, TRAINABLE_ATTRS, robotOf, recruit, train, recruitOffers, machineOffers, crewCost,
   randomBusinessName, outOfBusiness, START_MONEY, cheapestWage, SIDE_FROM } from "./business.js";
@@ -62,7 +62,7 @@ $("#backendNote").textContent = `Workers run on ${backendLabel}.`;
 // digits (JetBrains Mono draws U+2212 about as short as a hyphen).
 /** Greyed-out things you can't afford say how much you're short, the same everywhere (Recruit, Buy,
  *  Train, Schedule). */
-const shortNoteFor = (cost, have) => (have < cost ? `<span class="ct-short">$${cost - Math.floor(have)} short</span>` : "");
+const shortNoteFor = (cost, have) => (have < cost ? `<span class="ct-short">${usd(cost - Math.floor(have))} short</span>` : "");
 // Money colors (Mike, decision 82): green for money you have or earn, red for costs and losses.
 const GAIN = "ct-gain", LOSS = "ct-loss";
 const signed = (n) => { const t = signedText(n); return `<span class="ct-sign">${t[0]}</span>${t.slice(1)}`; };
@@ -79,7 +79,7 @@ function countsLine(counts, done, shiftsLeft) {
  */
 function robotCard(r, { cls = "", blurb = true, action = "", extra = "" } = {}) {
   return `<div class="ct-robot ${cls}">
-    ${faceHTML(r)}<div class="ct-robot-info"><div><b>${r.name}</b> <span class="ct-wage">$${r.wage}/shift</span></div>${skillBadges(r)}${blurb ? `<div class="ct-robot-blurb">${r.blurb}</div>` : ""}</div>
+    ${faceHTML(r)}<div class="ct-robot-info"><div><b>${r.name}</b> <span class="ct-wage">${usd(r.wage)}/shift</span></div>${skillBadges(r)}${blurb ? `<div class="ct-robot-blurb">${r.blurb}</div>` : ""}</div>
     ${action ? `<div class="ct-robot-act">${action}</div>` : ""}${extra}
   </div>`;
 }
@@ -92,7 +92,7 @@ const goodsPic = (color, loose = false) => (color === "crate" ? pic.crate() : lo
  * count; `paid` checks it), `loose` (widgets, not boxes).
  */
 function ticketHTML(color, count, { cls = "", tip = "", pay = null, paid = false, loose = false } = {}) {
-  const money = pay == null ? "" : `<span class="ct-ticket-money">${paid ? CHECK : ""}$${pay}</span>`;
+  const money = pay == null ? "" : `<span class="ct-ticket-money">${paid ? CHECK : ""}${usd(pay)}</span>`;
   return `<span class="ct-ticket ${cls}" data-goods="${color}" ${tip ? `data-tooltip="${tip}"` : ""}><img src="${goodsPic(color, loose)}" alt="${color === "crate" ? "Crates" : `${color} ${loose ? "widgets" : "boxes"}`}"><span class="ct-ticket-pay">${count}</span>${money}</span>`;
 }
 
@@ -163,9 +163,9 @@ function renderMenu() {
   const runs = listRuns(), last = runs[0];
   const f = last && runFacts(last);
   $("#menuCards").innerHTML = [
-    last && menuCard("continue", pic.truck(), "Continue", `${escapeHTML(last.name)}, quarter ${f.quarter}, $${f.funds.toLocaleString("en-US")}`,
+    last && menuCard("continue", pic.truck(), "Continue", `${escapeHTML(last.name)}, quarter ${f.quarter}, ${usd(f.funds)}`,
       `${escapeHTML(last.owner)}'s run: reputation ${pipsText(f.rep)} of 3, saved ${savedAgo(last.savedAt).toLowerCase()}`),
-    menuCard("new", pic.you(), "New Run", `You start with $${START_MONEY} and nobody else.`),
+    menuCard("new", pic.you(), "New Run", `You start with ${usd(START_MONEY)} and nobody else.`),
     runs.length > 1 && menuCard("load", pic.crate(), "Load a Run", `${runs.length} businesses on file.`),
     menuCard("tutorial", pic.robot(CANDIDATES[0]), "Tutorial", "Walk, pack, instruct a robot, paint."),
   ].filter(Boolean).join("");
@@ -299,7 +299,7 @@ function fileHTML(run, asking) {
   const body = asking
     ? `<div class="ct-file-ask"><b>Delete this run?</b><p>${name} closes for good. There's no getting it back.</p></div>
        <div class="ct-file-btns is-confirm"><button class="ct-btn is-delete" data-del>Delete</button><button class="ct-btn is-quiet is-keep" data-keep>Keep</button></div>`
-    : `<dl class="ct-file-rows"><dt>Quarter</dt><dd>${f.quarter}</dd><dt>${WORDS.funds}</dt><dd class="is-money">$${f.funds.toLocaleString("en-US")}</dd>
+    : `<dl class="ct-file-rows"><dt>Quarter</dt><dd>${f.quarter}</dd><dt>${WORDS.funds}</dt><dd class="is-money">${usd(f.funds)}</dd>
        <dt>Reputation</dt><dd>${piesHTML(f.rep)}</dd><dt>Last saved</dt><dd>${savedAgo(run.savedAt)}</dd></dl>
        <div class="ct-file-btns"><button class="ct-btn is-gold" data-go>Continue</button><button class="ct-btn is-quiet ct-file-trash" data-trash aria-label="Delete" data-tooltip="Delete">${TRASH}</button></div>`;
   // Only the business name shortens on the tab; the owner always shows (Pam).
@@ -419,10 +419,10 @@ function stationEl(key) {
 }
 /** What pointing at a station says: what it's for, how full it is, how worn it is. */
 function stationTip(key) {
-  if (key === "SUPPLY") return "Raw widgets. Take as many as you like; it never runs out.";
+  if (key === "SUPPLY") return "Supply: raw widgets. Take as many as you like; it never runs out.";
   const hint = key === "DOCK" ? (level.ship === "widgets" ? "ship widgets here" : "ship boxes here") : STATION_HINTS[key];
   const n = capOf(level, key), full = ["PACK", "PAINT", "BIN", "ASSEMBLE"].includes(kindOf(key)) ? `. ${game.stations[key].length} of ${n} places used` : "";
-  const wear = wears(key) ? `. ${Math.round(game.wear[key])}% worn; at 100% it stops until someone with Repair services it` : "";
+  const wear = wears(key) ? `. ${Math.round(game.wear[key])}% worn; at 100% it stops until you or a robot with Repair services it` : "";
   return `${STATIONS[key].label}: ${hint}${full}${wear}.`;
 }
 
@@ -471,13 +471,24 @@ function placeFloor() {
   placeSwapHint();
   placeActions();
 }
-/** What you can do where you're standing floats over your head. */
+/** What you can do where you're standing sits beside you, in the aisle, so it covers neither the
+ *  machine you're at nor what's on it, and as little as it can of the next one. That machine's tooltip stays away too. */
 function placeActions() {
   const acts = $("#hands .ct-hands-acts");
+  const here = acts && phase === "run" ? game.player.station : null;
+  for (const [key, el] of Object.entries(ui.stations)) {
+    if (el.classList.contains("is-quick") || editing) continue;
+    if (key === here) { delete el.dataset.tooltip; continue; }
+    const tip = stationTip(key);
+    if (el.dataset.tooltip !== tip) el.dataset.tooltip = tip;
+  }
   const r = acts && scene.person("you");
   if (!r) return;
   const w = acts.offsetWidth, right = $(".ct-side").getBoundingClientRect().left || innerWidth;
-  const x = Math.max(12, Math.min(right - w - 12, r.x + r.w / 2 - w / 2)), y = Math.max(84, r.y - acts.offsetHeight - 16);
+  const h = acts.offsetHeight, beside = r.x + r.w + 12;
+  const x = beside + w <= right - 12 ? beside : Math.max(12, r.x - w - 12);
+  const bottom = ($(".ct-dock").getBoundingClientRect().top || innerHeight) - 8;
+  const y = Math.max(84, Math.min(bottom - h, r.y + r.h - 24 - h / 2));
   acts.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
 }
 
@@ -567,7 +578,7 @@ const cantAfford = (c) => !!quarter && payroll() + c.wage > quarter.money;
  *  has to be scheduled, everyone scheduled has to be Ready, and the budget has to cover them. */
 const names = (ws) => ws.map((w) => w.hire.name).join(" and ");
 function startBlocker() {
-  if (cantPay()) return `This crew costs $${payroll()} for the shift, and you have ${money(quarter.money)}. ${WORDS.takeSomeoneOff} to start.`;
+  if (cantPay()) return `This crew costs ${usd(payroll())} for the shift, and you have ${money(quarter.money)}. ${WORDS.takeSomeoneOff} to start.`;
   if (!game.workers.length) {
     // Too broke for even your cheapest robot: you can still work the shift alone (Mark: being broke
     // flows into missed contracts, and reputation, instead of a separate ending).
@@ -625,7 +636,7 @@ function renderShiftCost(short) {
   el.hidden = !quarter || short || !p;
   if (el.hidden) return;
   const c = shiftCost(quarter.money, p, quarter.shift, level.quarter.shifts);
-  el.innerHTML = `This shift <b class="ct-loss">$${c.pay}</b> <i>·</i> funds after <b class="${c.covers ? "" : "is-plain"}">${money(c.after)}</b> <i>·</i> `
+  el.innerHTML = `This shift <b class="ct-loss">${usd(c.pay)}</b> <i>·</i> funds after <b class="${c.covers ? "" : "is-plain"}">${money(c.after)}</b> <i>·</i> `
     + (c.covers ? (quarter.shift >= level.quarter.shifts ? "the last shift" : "covers the rest of the quarter") : `<span class="is-bad">short for shift ${c.shortAt}</span>`);
 }
 /** Wiggle Start: you tried to move (a click on the floor, a movement key) or pressed Start before the
@@ -662,7 +673,7 @@ function playerActions() {
     if (kind === "PAINT" && p.holding.kind === "widget") {
       // Only the colors the order still needs (Mike: on the green level, blue came first). If it
       // needs none, every other color, so you can still paint.
-      for (const c of paintChoices(p.holding.color)) acts.push({ label: `Paint ${c}`, a: { action: "paint", color: c } });
+      if (game.wear[st] < 100) for (const c of paintChoices(p.holding.color)) acts.push({ label: `Paint ${c}`, a: { action: "paint", color: c } });
     }
     const canDrop = st === "DOCK" ? (level.ship === "widgets" || p.holding.kind !== "widget") : kind === "ASSEMBLE" ? p.holding.kind === "box" : true;
     // At the paint machine painting comes first (Space); everywhere else putting it down does.
@@ -827,7 +838,7 @@ function renderList() {
   // button on their row. Hiring moves them up and opens their chat. The hire part goes once the
   // shift starts.
   const cands = canHire() ? openCandidates() : [];
-  list.innerHTML = (rows.length ? `<div class="ct-list-head"><span class="ct-label">Crew</span><span class="ct-wage">$${payroll()} a shift</span></div>` : "")
+  list.innerHTML = (rows.length ? `<div class="ct-list-head"><span class="ct-label">Crew</span><span class="ct-wage">${usd(payroll())} a shift</span></div>` : "")
     + rows.map((r) => `<button type="button" class="ct-convo ${ui.open === r.w.id ? "is-open" : ""} ${atDesk(r.w) ? "is-waiting" : ""}" data-open="${r.w.id}">
         ${r.unread ? `<span class="ct-unread" aria-label="unread"></span>` : ""}
         ${faceHTML(r.w.hire)}<b>${r.w.hire.name}</b>
@@ -838,7 +849,7 @@ function renderList() {
       + cands.map((c) => {
         // In a quarter you can't hire past what the budget covers for this shift.
         const broke = cantAfford(c);
-        const tip = broke ? `With ${c.name} the crew would cost $${payroll() + c.wage} for the shift, and you have ${money(quarter.money)}.` : "";
+        const tip = broke ? `With ${c.name} the crew would cost ${usd(payroll() + c.wage)} for the shift, and you have ${money(quarter.money)}.` : "";
         return robotCard(c, { cls: "ct-cand", action: `<button class="ct-btn is-gold ct-small-btn" type="button" data-hire="${c.id}" ${broke ? "disabled" : ""} ${tip ? `data-tooltip="${tip}"` : ""}>${words().hire}</button>${broke ? shortNoteFor(payroll() + c.wage, quarter.money) : ""}` });
       }).join("") : "");
   list.hidden = !list.innerHTML;
@@ -856,7 +867,7 @@ function buildChat() {
     box.innerHTML = `
       <div class="ct-chat-head">
         ${back}${faceHTML(h)}
-        <div class="ct-chat-who"><b>${h.name}</b><span class="ct-wage">$${h.wage}/shift</span></div>
+        <div class="ct-chat-who"><b>${h.name}</b><span class="ct-wage">${usd(h.wage)}/shift</span></div>
         <span class="ct-pips"></span>
         ${started ? "" : `<button class="ct-btn is-quiet ct-small-btn ct-off-btn" type="button" data-fire>${words().fire}</button>`}
       </div>
@@ -1413,7 +1424,6 @@ function render() {
     lastVersion = game.version;
     for (const [key, el] of Object.entries(ui.stations)) {
       if (!editing) el.querySelector(".ct-st-items").innerHTML = picksHTML(game.stations[key]);
-      if (!el.classList.contains("is-quick")) el.dataset.tooltip = stationTip(key);
       if (wears(key)) {
         const worn = game.wear[key] >= 100;
         el.classList.toggle("is-worn", worn);
@@ -1425,7 +1435,7 @@ function render() {
   for (const [key, el] of Object.entries(ui.stations)) el.classList.toggle("is-here", game.player.station === key && !game.player.act);
   // In a quarter: the money left (the crew's pay comes out at Start). Otherwise what the crew costs.
   // At the end of a business quarter it's the budget after the clients pay, the same as the card.
-  const labor = quarter ? money(quarter.money + (quarter.payout ?? 0)) : `$${started ? game.laborCost : payroll()}`;
+  const labor = quarter ? money(quarter.money + (quarter.payout ?? 0)) : `${usd(started ? game.laborCost : payroll())}`;
   if ($("#labor").textContent !== labor) $("#labor").textContent = labor;
   // With a shift length the clock counts down what's left of it.
   const left = level.shift ? Math.max(0, level.shift - game.t) : null;
@@ -1442,7 +1452,7 @@ function render() {
     $("#orders").innerHTML = game.order.map((l, i) => {
       // A contract's ticket also says what it pays; once it's all shipped, that money is coming.
       const c = level.contracts?.[i], full = l.done >= l.count;
-      return c ? ticketHTML(l.color, `${l.done}/${l.count}`, { cls: full ? "is-shipped" : "", tip: `${c.count} ${c.color} boxes. Pays $${c.pay} at the end of the quarter if they've all shipped.`, pay: c.pay, paid: full })
+      return c ? ticketHTML(l.color, `${l.done}/${l.count}`, { cls: full ? "is-shipped" : "", tip: `${c.count} ${c.color} boxes. Pays ${usd(c.pay)} at the end of the quarter if they've all shipped.`, pay: c.pay, paid: full })
         : ticketHTML(l.color, `${l.done}/${l.count}`, { cls: full ? "is-done" : "", tip: orderLineText(level, l), loose: level.ship !== "boxes" });
     }).join("");
   }
@@ -1542,9 +1552,8 @@ function openLevel(L, { again = false, shift = "restart", keepCrew = false, rela
   setNight(!!quarter && quarter.shift % 2 === 0);
   buildFloor();
   buildCrew();
-  // In a quarter, which shift this is, big enough to see at a glance, with a pip per shift.
-  $("#levelName").innerHTML = quarter ? `<span class="ct-shift-of">Shift ${quarter.shift} of ${L.quarter.shifts}<span class="ct-shift-pips">${
-    Array.from({ length: L.quarter.shifts }, (_, k) => `<i class="${k + 1 < quarter.shift ? "is-past" : k + 1 === quarter.shift ? "is-now" : ""}"></i>`).join("")}</span></span>` : `Level ${L.id}: ${L.name}`;
+  showShift();
+  $("#levelName").hidden = !!tutorial && LESSONS.includes(L); // the lesson bar already names it
   $("#goalLabel").textContent = L.contracts ? "Contracts" : quarter ? "This quarter" : "Today's order";
   $("#laborLabel").textContent = quarter ? WORDS.funds.toLowerCase() : WORDS.labor;
   $(".ct-cash").classList.toggle("is-funds", !!quarter); // in a quarter, your funds are big (Mike)
@@ -1570,7 +1579,7 @@ function endLevel() {
   logEvent(t, "end", { won, shipped: `${done}/${total}`, labor: Math.round(game.laborCost), crew: crewSummary() });
   $("#endTitle").textContent = won ? "Order filled" : "Shift over";
   $("#endNote").textContent = won ? "" : "The order didn't ship before the shift ended. Try again keeps your crew and their instructions.";
-  setEndStats("", [[won ? "Finished in" : "Shipped", won ? fmtTime(t) : `${done}/${total}`], ["Labor cost", `$${Math.round(game.laborCost)}`, LOSS], ["Crew", game.workers.length]]);
+  setEndStats("", [[won ? "Finished in" : "Shipped", won ? fmtTime(t) : `${done}/${total}`], ...(game.workers.length ? [["Labor cost", `${usd(Math.round(game.laborCost))}`, LOSS], ["Crew", game.workers.length]] : [])]);
   // In the tutorial, a lesson done leads to the next one, and the last one finishes it.
   const lesson = tutorial ? LESSONS.indexOf(level) : -1;
   const next = won && (lesson >= 0 ? LESSONS[lesson + 1] : LEVELS.find((L) => L.id === level.id + 1));
@@ -1617,11 +1626,11 @@ function endQuarterShift() {
   if (won && (!best[level.id] || quarter.money > best[level.id].left)) best[level.id] = { left: quarter.money };
   // The quarter ends as soon as the quota ships; what's left of the budget is saved.
   const stats = won ? [["Shifts", `${n} of ${Q.shifts}`], [`${WORDS.crewPay}, all shifts`, spent, LOSS], [WORDS.funds, left, GAIN]]
-    : !last ? [[`Shipped ${WORDS.thisShift.toLowerCase()}`, `${done - shippedBefore}`], [`${WORDS.crewPay} ${WORDS.thisShift.toLowerCase()}`, `$${Math.round(game.laborCost)}`, LOSS], [WORDS.funds, left, GAIN]]
+    : !last ? [[`Shipped ${WORDS.thisShift.toLowerCase()}`, `${done - shippedBefore}`], [`${WORDS.crewPay} ${WORDS.thisShift.toLowerCase()}`, `${usd(Math.round(game.laborCost))}`, LOSS], [WORDS.funds, left, GAIN]]
     : [["Shipped", `${done}/${total}`], [`${WORDS.crewPay}, all shifts`, spent, LOSS], [WORDS.funds, left, GAIN]];
   $("#endTitle").textContent = won ? "Quota met" : !last ? `Shift ${n} done` : "Quota missed";
   const shiftsLeft = Q.shifts - n;
-  $("#endNote").textContent = won ? `${earlyLine(n, Q.shifts)} You saved ${left} of your $${Q.budget} in funds.`.trim()
+  $("#endNote").textContent = won ? `${earlyLine(n, Q.shifts)} You saved ${left} of your ${usd(Q.budget)} in funds.`.trim()
     : !last ? `${countsLine(level.order.map((l) => l.count), quarter.done, shiftsLeft)} Your crew and their instructions stay; change who's on the shift before the next one if you like.`
     : "The quarter ended short of the quota.";
   // What's still to ship, as the same tickets the floor shows.
@@ -1736,6 +1745,7 @@ function openEditor() {
   if (!onBusinessFloor() || phase !== "plan" || started) return;
   editing = true;
   document.body.classList.add("is-editing");
+  $(".ct-side").hidden = false; // storage is in it, crew or no crew
   logEvent(null, "floor_edit", { at: { ...biz.floor.at }, storage: [...biz.floor.storage] });
   renderEditor();
   scene.aim("plan");
@@ -1755,6 +1765,13 @@ $("#doneEditBtn").addEventListener("click", () => {
   logEvent(null, "floor_done", { at: { ...biz.floor.at }, storage: [...biz.floor.storage] });
   relayout();
 });
+
+function showShift() {
+  const L = level;
+  // In a quarter, which shift this is, big enough to see at a glance, with a pip per shift.
+  $("#levelName").innerHTML = quarter ? `<span class="ct-shift-of">Shift ${quarter.shift} of ${L.quarter.shifts}<span class="ct-shift-pips">${
+    Array.from({ length: L.quarter.shifts }, (_, k) => `<i class="${k + 1 < quarter.shift ? "is-past" : k + 1 === quarter.shift ? "is-now" : ""}"></i>`).join("")}</span></span>` : `Level ${L.id}: ${L.name}`;
+}
 
 /** The same shift again on the floor as it's laid out now: same crew, same instructions. */
 function relayout() {
@@ -1808,13 +1825,19 @@ function renderEditor() {
 /** A station's picture, the way this level has it. */
 const machinePic = (key) => pic.machine(kindOf(key), { cap: ["PACK", "BIN"].includes(kindOf(key)) ? capOf(level, key) : undefined, sturdy: (level.wearOf?.[key] ?? RULES.wear) < RULES.wear });
 
-/** Where on the floor a point is, in floor units, and the slot it's over (if any). */
+/** Where a drop would land. The machine being dragged keeps the spot you grabbed it by, so it goes in
+ *  the slot its base is over; pointing at a standing machine (its middle, its sign) means its slot. */
 function dropTarget(e) {
-  const { x, y } = scene.floorAt(e.clientX, e.clientY);
+  const { x, y } = scene.floorAt(e.clientX - drag.grab.x, e.clientY - drag.grab.y);
   const over = document.elementFromPoint(e.clientX, e.clientY);
   if (over?.closest(".ct-side")) return { x, y, slot: null, aside: true, storage: !!over.closest(".ct-storage") };
   const i = SLOTS.findIndex((p) => Math.abs(p.x - x) <= 9 && Math.abs(p.y - y) <= 9);
-  return { x, y, slot: i >= 0 ? i : null };
+  if (i >= 0) return { x, y, slot: i };
+  const pointedAt = Object.values(biz.floor.at).filter((n) => {
+    const t = scene.tile(n);
+    return n !== drag.from && e.clientX > t.x && e.clientX < t.x + t.w && e.clientY > t.y && e.clientY < t.y + t.h;
+  }).sort((m, n) => SLOTS[n].y - SLOTS[m].y); // the one in front first
+  return { x, y, slot: pointedAt[0] ?? null };
 }
 
 document.addEventListener("pointerdown", (e) => {
@@ -1832,14 +1855,18 @@ document.addEventListener("pointerdown", (e) => {
 
 /** Pick `src` up: the machine follows the pointer (as a picture while it's over the panel) and the
  *  slots say what a drop would do. */
-function startDrag(src, e) {
+function startDrag(src, e, at = e) {
   const key = src.dataset.move;
   const ghost = document.createElement("img");
   ghost.className = "ct-drag-ghost";
   ghost.src = machinePic(key);
   document.body.append(ghost);
   src.classList.add("is-lifted");
-  drag = { key, src, ghost, from: biz.floor.at[key] ?? null };
+  const from = biz.floor.at[key] ?? null;
+  // How far the pointer is from the middle of the machine's base. One from storage is held by its middle.
+  const base = from != null && scene.at(SLOTS[from].x, SLOTS[from].y);
+  const grab = base ? { x: at.clientX - base.x, y: at.clientY - base.y } : { x: 0, y: -scene.tile(4).h * 0.3 };
+  drag = { key, src, ghost, from, grab };
   document.body.classList.add("is-dragging");
   moveDrag(e);
 }
@@ -1847,15 +1874,16 @@ function startDrag(src, e) {
 /** A press on the floor that moved far enough: the floor turns to its plan, just for this drag. */
 function quickDrag(e) {
   if (!press || Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
-  const { key } = press;
+  const { key } = press, at = { clientX: press.x, clientY: press.y };
   press = null;
   if (!canMove()) return;
+  scene.hold(true); // the panels change under a drag; the floor mustn't move with them
   editing = quick = true;
   document.body.classList.add("is-editing");
   markMovable();
   logEvent(null, "floor_edit", { at: { ...biz.floor.at }, storage: [...biz.floor.storage], on: "floor" });
   renderEditor();
-  startDrag(floor.querySelector(`[data-move="${key}"]`), e);
+  startDrag(floor.querySelector(`[data-move="${key}"]`), e, at);
 }
 document.addEventListener("pointermove", quickDrag);
 
@@ -1901,6 +1929,7 @@ document.addEventListener("pointerup", (e) => {
   press = null;
   if (!drag) return;
   const t = dropTarget(e), { key } = drag;
+  scene.hold(false);
   drag.ghost.remove();
   document.body.classList.remove("is-dragging");
   if (scene.factory.mach[key]) scene.factory.mach[key].visible = true;
@@ -1974,24 +2003,24 @@ function renderRep() {
  *  reputation has lowered them (with Mike's hover lines), and what shipping it wins back. */
 function offerNumbers(c) {
   const pct = offerPct(biz.rep ?? REP.max), who = escapeHTML(possessive(biz.name));
-  const struck = (full, now, tip) => (full != null && full !== now ? `<s class="ct-struck" data-tooltip="${tip}">${full}</s>` : "");
+  const struck = (full, now, tip, say = String) => (full != null && full !== now ? `<s class="ct-struck" data-tooltip="${tip}">${say(full)}</s>` : "");
   return `<span class="ct-size-count">${c.count} ${c.color === "crate" ? "crates" : "boxes"}${struck(c.fullCount, c.count, `Clients ask for ${pct}% of the ${c.color === "crate" ? "crates" : "boxes"} while ${who} reputation is questionable. Restore reputation for the full ${c.fullCount}.`)}</span>
-    <span class="ct-offer-pay">$${c.pay}${struck(c.fullPay, c.pay, `Clients pay ${pct}% while ${who} reputation is questionable. Restore reputation for the full $${c.fullPay}.`).replace(">" + c.fullPay + "<", ">$" + c.fullPay + "<")}</span>
+    <span class="ct-offer-pay">${usd(c.pay)}${struck(c.fullPay, c.pay, `Clients pay ${pct}% while ${who} reputation is questionable. Restore reputation for the full ${usd(c.fullPay)}.`, usd)}</span>
     <span class="ct-rep-gain">Ship it: ${deltaText(gainOf(c))} reputation</span>`;
 }
 
 // Under a contract's pay: what you keep of it, if part goes to the lender.
-const keepLine = (c) => (biz.loans.length ? `<span class="ct-offer-keep">you keep $${c.pay - repayOf(biz, c.pay)}</span>` : "");
+const keepLine = (c) => (biz.loans.length ? `<span class="ct-offer-keep">you keep ${usd(c.pay - repayOf(biz, c.pay))}</span>` : "");
 
 function renderBoard() {
   const pct = `${Math.round(LENDER.share * 100)}%`, now = `${Math.round(shareOf(biz) * 100)}%`;
   // Anything on the board you can't afford yet is greyed out and says how much you're short, the
   // same way everywhere (Recruit, Buy, Training): `short` disables it, `shortNote` says by how much.
-  const short = (n) => (biz.money < n ? `disabled data-tooltip="It costs $${n}, and you have ${money(biz.money)}."` : "");
+  const short = (n) => (biz.money < n ? `disabled data-tooltip="It costs ${usd(n)}, and you have ${money(biz.money)}."` : "");
   const shortNote = (n) => shortNoteFor(n, biz.money);
   $("#bizMoney").textContent = money(biz.money);
   // The most a shift can cost: everyone on it. The real cost shows by Start while you schedule.
-  $("#bizCrewCost").innerHTML = biz.crew.length ? `Whole crew <span class="ct-loss">$${crewCost(biz, CANDIDATES)}</span> a shift` : "";
+  $("#bizCrewCost").innerHTML = biz.crew.length ? `Whole crew <span class="ct-loss">${usd(crewCost(biz, CANDIDATES))}</span> a shift` : "";
   $("#boardTitle").textContent = `Quarter ${biz.quarters + 1}`;
   $("#boardBiz").textContent = biz.name;
   renderRep();
@@ -2005,7 +2034,7 @@ function renderBoard() {
   // beside anything you can't afford; either one opens his loan slip. What you owe him sits under him.
   const n = biz.loans.length;
   $("#bizOwed").hidden = !n;
-  if (n) $("#bizOwed").innerHTML = `<span>Owe the lender $${debtOf(biz)}</span><i> · </i><span>${now} of every contract</span>`; // two lines under him
+  if (n) $("#bizOwed").innerHTML = `<span>Owe the lender ${usd(debtOf(biz))}</span><i> · </i><span>${now} of every contract</span>`; // two lines under him
   // "Can't afford" counts what's left after paying the crew for the whole quarter (decision 94).
   const spendable = biz.money - (biz.crew.length ? crewCost(biz, CANDIDATES) * shifts : 0);
   const peek = (price) => (price > spendable ? lenderPeekHTML() : "");
@@ -2063,13 +2092,13 @@ function renderBoard() {
     renderBoard();
     justSigned = null;
   }));
-  const boxesIn = (c) => c.count * (c.color === "crate" ? 3 : 1);
-  const total = picked.reduce((a, c) => a + boxesIn(c), 0);
+  const count = (what, list) => { const n = list.reduce((a, c) => a + c.count, 0); return n ? [`${n} ${what}`] : []; };
+  const asked = [...count("boxes", picked.filter((c) => c.color !== "crate")), ...count("crates", picked.filter((c) => c.color === "crate"))].join(" and ");
   $("#boardGo").disabled = !picked.length;
   $("#boardGo").textContent = WORDS.startQuarter;
   $("#boardNote").className = picked.length ? "ct-planbar-note" : "ct-planbar-note ct-pick-first";
   $("#boardNote").textContent = !picked.length ? WORDS.pickFirst
-    : `${total} boxes in ${shiftsText(shifts)}. A contract only pays if all its boxes ship.`;
+    : `${asked} in ${shiftsText(shifts)}. A contract only pays if all of it ships.`;
   // The quarter at a glance: your money is the budget wages come out of (you don't know them until
   // the shifts run), and what the picked contracts bring in at the end if they all ship.
   const f = forecast(biz, picked);
@@ -2077,7 +2106,7 @@ function renderBoard() {
   $("#forecast").innerHTML = !picked.length ? "" : row("Contracts pay, if they all ship", signed(f.pay), "is-in")
     + (n ? row(`${WORDS.toLender} (${now})`, signed(-f.repay), "is-out")
       + row("You keep", signed(f.gain), "is-total")
-      + row(`${WORDS.stillOwed} after`, `$${f.debtAfter}`, "is-out") : "");
+      + row(`${WORDS.stillOwed} after`, `${usd(f.debtAfter)}`, "is-out") : "");
 
   // ----- the shop opens a section a quarter (decision 94): a closed one is a dated shutter
   for (const col of $$("#boardScreen [data-section]")) {
@@ -2091,11 +2120,11 @@ function renderBoard() {
   // ----- recruit: three robots this visit
   $("#recruits").innerHTML = recruitOffers(biz).map((id) => {
     const r = robotOf(biz, CANDIDATES.find((c) => c.id === id)), done = biz.crew.includes(id), price = recruitPrice(biz, id);
-    return robotCard(r, { cls: `ct-biz-bot ${done ? "is-done" : ""}`, action: `${done ? `<span class="ct-owned">${CHECK} ${WORDS.recruited}</span>` : `${shopAct(`<button class="ct-btn is-gold" data-recruit="${id}" ${short(price)}>${WORDS.recruit} $${price}</button>`, price)}`}` });
+    return robotCard(r, { cls: `ct-biz-bot ${done ? "is-done" : ""}`, action: `${done ? `<span class="ct-owned">${CHECK} ${WORDS.recruited}</span>` : `${shopAct(`<button class="ct-btn is-gold" data-recruit="${id}" ${short(price)}>${WORDS.recruit} ${usd(price)}</button>`, price)}`}` });
   }).join("") || `<p class="ct-offer-note">Everyone's already on your crew.</p>`;
 
   // ----- training: your crew
-  $("#crewNote").textContent = `$${TRAIN_PRICE} a skill or trait. Each adds $5 a shift to their pay; a third skill or trait adds $${SKILL_TIER.extra} more.`;
+  $("#crewNote").textContent = `${usd(TRAIN_PRICE)} a skill or trait. Each adds $5 a shift to their pay; a third skill or trait adds ${usd(SKILL_TIER.extra)} more.`;
   $("#bizCrew").innerHTML = biz.crew.map((id) => {
     const r = robotOf(biz, CANDIDATES.find((c) => c.id === id));
     // One Train picker per robot: what's left to learn, and what each adds to their pay.
@@ -2106,8 +2135,8 @@ function renderBoard() {
     };
     const skills = trainableNow(biz).filter((k) => !r.skills.includes(k)), traits = TRAINABLE_ATTRS.filter((k) => !r.attributes.includes(k));
     const open = trainOpen === id;
-    const menu = !open ? "" : `<div class="ct-train-menu">${skills.length ? `<div class="ct-train-head">Skills · $${TRAIN_PRICE} each</div>${skills.map((k) => item(k, true)).join("")}` : ""}${
-      traits.length ? `<div class="ct-train-head">Traits · $${TRAIN_PRICE} each</div>${traits.map((k) => item(k, false)).join("")}` : ""}</div>`;
+    const menu = !open ? "" : `<div class="ct-train-menu">${skills.length ? `<div class="ct-train-head">Skills · ${usd(TRAIN_PRICE)} each</div>${skills.map((k) => item(k, true)).join("")}` : ""}${
+      traits.length ? `<div class="ct-train-head">Traits · ${usd(TRAIN_PRICE)} each</div>${traits.map((k) => item(k, false)).join("")}` : ""}</div>`;
     // Nothing in the list affordable (everything costs the same): the Train button itself is
     // greyed out with the same "short" note as Recruit and Buy.
     const picker = skills.length + traits.length
@@ -2121,10 +2150,10 @@ function renderBoard() {
   $("#machines").innerHTML = machineOffers(biz).map((m) => {
     // A floor machine you can still buy a second of stays buyable; it's "bought" only once you can't.
     const done = biz.boughtNow.includes(m.id) && !(m.station && canAdd(biz, m));
-    const replaces = m.station && biz.machines.some((x) => SHOP.find((y) => y.id === x.id).kind === m.kind) ? " This one is " + STATIONS[`${m.station}_2`].label + "." : "";
+    const second = m.station && biz.machines.some((x) => SHOP.find((y) => y.id === x.id).kind === m.kind) ? STATIONS[`${m.station}_2`].label : "";
     return `<div class="ct-biz-bot ct-machine ${done ? "is-done" : ""}">
-      <img class="ct-face" src="${shopPic(m)}" alt=""><div><div><b>${m.name}</b></div><div class="ct-biz-blurb" data-tooltip="${escapeHTML(m.blurb + replaces)}">${m.blurb}${replaces}</div></div>
-      <div class="ct-biz-act">${done ? `<span class="ct-owned">${CHECK} ${WORDS.bought}</span>` : `${shopAct(`<button class="ct-btn is-gold" data-buy="${m.id}" ${short(m.price)}>Buy $${m.price}</button>`, m.price)}`}</div>
+      <img class="ct-face" src="${shopPic(m)}" alt=""><div><div><b>${m.name}</b></div><div class="ct-biz-blurb">${m.blurb}${second && ` This one is ${second}.`}</div></div>
+      <div class="ct-biz-act">${done ? `<span class="ct-owned">${CHECK} ${WORDS.bought}</span>` : `${shopAct(`<button class="ct-btn is-gold" data-buy="${m.id}" ${short(m.price)}>Buy ${usd(m.price)}</button>`, m.price)}`}</div>
     </div>`;
   }).join("") + `<p class="ct-offer-note">${WORDS.ownedSoFar}: ${mine.length ? mine.join(", ") : "nothing yet"}.</p>`;
 
@@ -2184,11 +2213,11 @@ function renderSlip() {
   const n = biz.loans.length, now = `${Math.round(shareOf(biz) * 100)}%`, share = `${Math.round(LENDER.share * 100)}%`;
   // Mike, 2026-11-19: no subtitle and no fee sentence (the buttons say it), but keep the 10% line.
   const line = n >= LENDER.max
-    ? `"I'm not lending you any more money until you pay up, deadbeat! You owe me <b>$${debtOf(biz)}</b>, and I take <b>${now}</b> of every contract you finish until you're paid up."`
-    : n ? `"You owe me <b>$${debtOf(biz)}</b>, and I take <b>${now}</b> of every contract you finish until you're paid up. Another loan takes ${share} more."`
+    ? `"I'm not lending you any more money until you pay up, deadbeat! You owe me <b>${usd(debtOf(biz))}</b>, and I take <b>${now}</b> of every contract you finish until you're paid up."`
+    : n ? `"You owe me <b>${usd(debtOf(biz))}</b>, and I take <b>${now}</b> of every contract you finish until you're paid up. Another loan takes ${share} more."`
     : `"I take ${share} of every contract you finish until you're paid up."`;
   slip.innerHTML = `<div class="ct-slip-head"><img src="${pic.lender()}" alt=""><b>${WORDS.lender}</b></div><p>${line}</p>`
-    + LENDER.amounts.map((a, i) => `<button class="ct-btn is-gold" data-loan="${i}" ${n >= LENDER.max ? `disabled data-tooltip="You have ${LENDER.max} loans, the most he'll give."` : ""}>Borrow $${a} · pay back $${payBackOf(a)}</button>`).join("")
+    + LENDER.amounts.map((a, i) => `<button class="ct-btn is-gold" data-loan="${i}" ${n >= LENDER.max ? `disabled data-tooltip="You have ${LENDER.max} loans, the most he'll give."` : ""}>Borrow ${usd(a)} · pay back ${usd(payBackOf(a))}</button>`).join("")
     + `<button type="button" class="ct-slip-no" data-slip-close>Not now</button>`;
   slip.querySelectorAll("[data-loan]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -2245,7 +2274,7 @@ function openLicense() {
   for (const id of ["startScreen", "endScreen", "pauseScreen", "boardScreen", "gameoverScreen"]) $(`#${id}`).classList.add("is-hidden");
   $("#licenseName").value = randomBusinessName();
   $("#licenseOwner").value = "";
-  $("#licenseCapital").textContent = `capital: $${START_MONEY}`;
+  $("#licenseCapital").textContent = `capital: ${usd(START_MONEY)}`;
   $("#licenseStamp").classList.remove("is-stamped");
   for (const el of $$("#licenseScreen input, #licenseScreen button")) el.disabled = false;
   $("#licenseLender").textContent = `"${LENDER_LINES.before}"`;
@@ -2313,8 +2342,8 @@ function showGameOver(reason) {
   $("#gameoverWhy").textContent = GAMEOVER_WHY[reason](b);
   const rows = [["Quarters survived", b.quarters], ["Contracts shipped", b.taken ? `${b.wins} of ${b.taken}` : "None"],
     ...(b.best != null ? [["Best quarter", signedText(b.best), b.best < 0 ? LOSS : GAIN]] : []),
-    ["Total revenue", `$${Math.round(b.revenue ?? 0)}`, GAIN], ["Total costs", `$${Math.round(b.costs ?? 0)}`, LOSS],
-    [WORDS.fundsLeft, money(b.money), GAIN], ["Owed the lender", `$${debtOf(b)}`, debtOf(b) ? LOSS : ""]];
+    ["Total revenue", `${usd(Math.round(b.revenue ?? 0))}`, GAIN], ["Total costs", `${usd(Math.round(b.costs ?? 0))}`, LOSS],
+    [WORDS.fundsLeft, money(b.money), GAIN], ["Owed the lender", `${usd(debtOf(b))}`, debtOf(b) ? LOSS : ""]];
   $("#gameoverStats").innerHTML = rows.map(([l, v, cls = ""]) => `<div><span>${l}</span><b class="${cls}">${v}</b></div>`).join("");
   document.body.classList.add("is-quiet");
   $("#gameoverScreen").classList.remove("is-hidden");
@@ -2375,11 +2404,11 @@ function endBusinessShift(won, last, done, total, shippedBefore) {
   const rows = `<div class="ct-end-contracts">${pays.map((p, i) => `<div class="ct-end-contract ${p.won ? "is-done" : over ? "is-missed" : ""} ${over ? "has-stamp" : ""}" style="--d:${STAMP_START_MS + i * STAMP_MS}ms">
       ${ticketHTML(p.c.color, p.c.count)}<span>${Math.min(quarter.done[i], p.c.count)} of ${p.c.count} shipped</span>
       ${over ? `<span class="ct-stamp ${p.won ? "is-shipped" : "is-missed"}">${p.won ? `Shipped ${deltaText(gainOf(p.c))}` : `Missed ${deltaText(-REP.miss)}`}</span>` : ""}
-      <b>${p.won ? `$${p.c.pay}` : over ? "$0" : `pays $${p.c.pay}`}</b></div>`).join("")}</div>`;
+      <b>${p.won ? `${usd(p.c.pay)}` : over ? "$0" : `pays ${usd(p.c.pay)}`}</b></div>`).join("")}</div>`;
   // The quarter card adds up the whole quarter; a shift card says what that shift did.
   const crewPayAll = Math.round(level.quarter.budget - quarter.money);
-  const stats = over ? [["Paid", `$${paid}`], [`${WORDS.crewPay}, all shifts`, `$${crewPayAll}`], ...(cut ? [[WORDS.toLender, `$${cut}`]] : []), [WORDS.funds, money(quarter.money + paid - cut)]]
-    : [[`Shipped ${WORDS.thisShift.toLowerCase()}`, `${done - shippedBefore}`], [`${WORDS.crewPay} ${WORDS.thisShift.toLowerCase()}`, `$${Math.round(game.laborCost)}`, LOSS], [WORDS.funds, money(quarter.money), GAIN]];
+  const stats = over ? [["Paid", `${usd(paid)}`], [`${WORDS.crewPay}, all shifts`, `${usd(crewPayAll)}`], ...(cut ? [[WORDS.toLender, `${usd(cut)}`]] : []), [WORDS.funds, money(quarter.money + paid - cut)]]
+    : [[`Shipped ${WORDS.thisShift.toLowerCase()}`, `${done - shippedBefore}`], [`${WORDS.crewPay} ${WORDS.thisShift.toLowerCase()}`, `${usd(Math.round(game.laborCost))}`, LOSS], [WORDS.funds, money(quarter.money), GAIN]];
   const repBefore = biz.rep ?? REP.max, repAfter = afterQuarter(repBefore, pays);
   if (over) setEndStats(rows + recapHTML({ start: level.quarter.budget, paid, cut, crew: crewPayAll, rep: [repBefore, repAfter], owed: owedAfter }), []);
   else setEndStats(rows, stats);
@@ -2422,7 +2451,7 @@ function recapHTML({ start, paid, cut, crew, rep, owed = 0 }) {
     ...(crew ? [[WORDS.crewPayAll, signed(-crew), "is-out"]] : []),
     [WORDS.fundsNow, money(now), "is-total"],
     // What's left on your loans, fee included, after the lender's cut (not money you have).
-    ...(owed ? [[WORDS.stillOwed, `$${owed}`, "is-out"]] : []),
+    ...(owed ? [[WORDS.stillOwed, `${usd(owed)}`, "is-out"]] : []),
   ];
   const row = ([l, v, cls], i) => `<span class="${cls}" style="--i:${i}">${l}</span><b class="${cls}" style="--i:${i}">${v}</b>`;
   const [before, after] = rep ?? [REP.max, REP.max], i = lines.length;
@@ -2496,7 +2525,7 @@ window.ct = {
   step: (dt) => { if (started) { step(game, dt); hear(footstepCues(game, feet)); } handleEvents(); render(); },
   get heard() { return heard; }, get soundOn() { return soundOn; },
   give: (id, text) => giveInstructions(worker(id), text), say: (id, text) => message(worker(id), "message", text),
-  setPaused, begin: () => begin({ force: true }), startBlocker: () => startBlocker(), thinking: (id, d) => setThinking(worker(id), d), hire, playerActions, openBoard, renderBoard, get biz() { return biz; }, set biz(b) { biz = b; },
+  setPaused, showShift, begin: () => begin({ force: true }), startBlocker: () => startBlocker(), thinking: (id, d) => setThinking(worker(id), d), hire, playerActions, openBoard, renderBoard, get biz() { return biz; }, set biz(b) { biz = b; },
   buy: (id) => buy(biz, id), borrow: (i) => borrow(biz, i), paintChoices: (c) => paintChoices(c), openEditor, closeEditor, relayout, get editing() { return editing; }, get level() { return level; },
   showGameOver: (r) => showGameOver(r), license: (name, owner) => { if (!biz) biz = newBusiness(); biz.name = name; biz.owner = owner; },
   scene, // where things are on the screen, for the tests
