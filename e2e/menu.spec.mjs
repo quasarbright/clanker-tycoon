@@ -186,3 +186,26 @@ test("a lesson is named once, in the lesson bar", async ({ page }) => {
   await expect(page.locator("#lessonBar")).toBeVisible();
   await expect(page.locator("#levelName")).toBeHidden();
 });
+
+test("the menu's bottom lines never run into each other or the menu, at small windows too, locally and on the web", async ({ page }) => {
+  for (const url of ["/?log&case=menu-saves", "/?llm=openrouter&case=menu-saves"]) {
+    await page.goto(url);
+    await expect(page.locator('body[data-case="menu-saves"]')).toBeAttached();
+    await expect(page.locator("#downloadLog")).toBeVisible();
+    for (const [width, height] of [[900, 700], [1024, 640], [1024, 768], [1180, 720], [1181, 720], [1280, 720], [1440, 761], [1440, 870], [1440, 871], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      expect(await page.evaluate(() => {
+        const text = (e) => { const r = document.createRange(); r.selectNodeContents(e.shadowRoot ?? e); return r.getBoundingClientRect(); };
+        const all = [["footer", text(document.querySelector("mike-footer"))], ["model", text(document.querySelector("#backendNote"))], ["log", text(document.querySelector("#downloadLog"))],
+          ...[...document.querySelectorAll(".ct-menu-card, .ct-access")].map((e) => [e.className, e.getBoundingClientRect()])].filter(([, r]) => r.width);
+        const hits = all.length < 5 ? ["something is missing"] : [];
+        for (const [n, r] of all) if (r.top < 0 || r.bottom > innerHeight || r.right > innerWidth) hits.push(`${n} is off the page`);
+        const logo = document.querySelector(".ct-logo svg").getBoundingClientRect();
+        if (logo.top < 0) hits.push("the logo is cut off");
+        for (const [i, [n, a]] of all.entries()) for (const [m, b] of all.slice(i + 1))
+          if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) hits.push(`${n} on ${m}`);
+        return hits;
+      }), `${url} at ${width}x${height}`).toEqual([]);
+    }
+  }
+});

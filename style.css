@@ -243,6 +243,8 @@ body.is-editing .ct-edit-panel { display: flex; flex-direction: column; min-heig
 .ct-menu-card:hover { transform: translateX(9px) rotate(-.6deg); } .ct-menu-card img { width: 58px; height: 58px; } .ct-menu-title { font-size: 21px; font-weight: 700; display: block; line-height: 1.25; } .ct-menu-line { font-size: 14px; color: #5f5470; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct-access { background: var(--panel); border-radius: 16px; padding: 13px 16px; box-shadow: var(--shade); font-size: 14px; } .ct-access p { margin-bottom: 9px; } .ct-access-row { display: flex; align-items: center; gap: 12px; } .ct-access .ct-or { color: var(--mute); } .ct-key-ok { display: inline-flex; gap: 6px; align-items: center; color: var(--good); font-weight: 600; } .ct-key-ok svg { width: 16px; height: 16px; } .ct-access .is-bad { color: var(--bad); }
 .ct-access openrouter-key { display: block; margin-top: 10px; } .ct-access openrouter-key label { display: none !important; } .ct-access openrouter-key input { width: 100%; border: 2px solid var(--line); border-radius: 11px; background: var(--field); padding: 8px 11px; } .ct-access openrouter-key p { margin: 6px 0 0 !important; color: var(--mute); } .ct-access a { color: var(--teal); }
+/* Short windows: with runs to continue, the sign-in card goes beside the menu instead of off the bottom. */
+@media (max-height: 870px) { .ct-start:has(.ct-menu-card ~ .ct-menu-card ~ .ct-menu-card) .ct-access:has(openrouter-key) { position: absolute; left: calc(100% + 28px); bottom: 11px; width: min(400px, calc(95vw - 500px)); } }
 .ct-small { position: fixed; z-index: 11; right: 18px; bottom: 12px; font-size: 13px; color: #1d4a47; } body:not([data-phase="menu"]) .ct-small, body:has(#startScreen.is-hidden) .ct-small { display: none; }
 .ct-log-link { position: fixed; left: 16px; bottom: 8px; z-index: 11; border: 0; background: none; padding: 4px; font-size: 13px; color: #1d4a47; text-decoration: underline; } 
 /* The log link shows on the main menu, and under the pause card; mid-shift there's no free spot for it. */
@@ -251,6 +253,8 @@ body:has(#pauseScreen:not(.is-hidden)) .ct-log-link { display: block; left: calc
 body:has(#pauseScreen:not(.is-hidden) #leaveNote:not([hidden])) .ct-log-link { top: calc(50% + 126px); }
 body:has(.ct-side[hidden]):has(#pauseScreen:not(.is-hidden)) .ct-log-link { left: 50%; }
 mike-footer { position: fixed; z-index: 11; left: 0; right: 0; bottom: 4px; padding: 6px !important; font-size: 13px !important; color: #1d4a47 !important; pointer-events: none; } mike-footer a { color: inherit; pointer-events: auto; } mike-footer span { color: #a3211c !important; }
+/* Narrow windows: the model line moves up a row, clear of the footer in the middle. */
+@media (max-width: 1180px) { .ct-small { bottom: 34px; } }
 body:not([data-phase="menu"]) mike-footer, body:has(#startScreen.is-hidden) mike-footer { display: none !important; }
 @media (max-height: 760px) { .ct-menu-card { height: 70px; } .ct-logo svg { width: 330px; } }
 
