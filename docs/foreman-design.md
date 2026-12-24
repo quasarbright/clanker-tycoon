@@ -75,27 +75,49 @@ Mark agrees with both):
 
 **Buying a line** (decision 112). A Lines section in the shop, with "Line 2" at $400
 (a placeholder to tune; the first idea, two machines or about $200, is too cheap next to what a line
-brings in). It arrives with a Supply, Pack and Dock in place and empty slots,
-and the floor editor opens on it.
+brings in). It arrives with a Supply, Pack, bins and Dock in place and empty
+slots, ready to rearrange with Edit floor before the shift.
 The extra contracts arrive at once, on the board you bought it from, the way buying an assembler
 brings its crates contract. Two lines is the most for now, so the board never holds more than eight
 offers: each line's worth is a Small and a Large of one color, a red side contract, and crates. There's
-one crates offer per line that has an assembler. Machines belong to a line, so a line that's missing
-one can't take that contract, and its slot says so ("Needs paint") like "Already has red". (All Mark's
+one crates offer per line that has an assembler. A line that has no machine for a contract can't
+take it, and its slot says so ("Needs paint", "Needs an assembler") like "Already has red". (All Mark's
 calls. Pam's mocks: `/mnt/project-files/review/lines-section/`, waiting on Mike.)
+
+**Machines and the floor editor with two lines** (Mark's proposal, 2026-12-24; Pam to mock, not seen by
+Mike). Buying doesn't change: a machine goes to storage, and where you place it decides its line, so
+there's no line to pick in the shop.
+- **One storage for the business.** Edit floor shows both lines side by side with one "In storage" list.
+  You drag a machine onto a free slot on either line, or from one line to the other, and dropping it on
+  another machine swaps them, as today.
+- **What came with a line stays with it.** Supply, Pack and the bins move around their own line only.
+  Machines you bought can go anywhere. The Dock and desk are bolted down.
+- **Two of each per line.** That's exactly a line's eight slots: Supply, Pack, two bins, two paint
+  machines, two assemblers. Names count within a line, so each line has its own Paint and Paint 2. A
+  machine keeps its wear when it moves.
+- **Upgrades cover every line.** Bigger bins and the bigger pack table are bought once.
+- **A stored machine counts at the board.** A line can take a painted contract if it has a paint machine
+  or there's a spare one in storage, and one spare covers one line. New machines you didn't place go to
+  the line whose contracts need them at Start.
+- **Shop text.** "Machines wait in storage until you place them with Edit floor. Up to two of each per
+  line." and "Owned so far: Paint (Line 1), Assembler (in storage)." With one line, today's text stays.
 
 **Opening.** Lines and the Foreman skill open in quarter 6, the quarter after the assembler. Line 2
 gets an introduction the first time it opens (Pam to design how, within "no guidance in a run":
 probably the shop item itself, like the dated shutters, rather than a coach).
 
-## Open questions (on the review canvas)
+## Open questions
 
 1. **Moving between lines.** Mark's pick: you're one more body on the floor and walk between lines
    through an aisle, a few seconds' walk, and the zoom is only a view. Talking never depends on where
    you stand (you can talk to one robot at a time, wherever you are). Alternative: you're stationed
    at one line for the shift, chosen in scheduling.
 2. **Making a foreman, on screen.** That it's a trained skill is agreed; how it looks is Pam's row.
-3. **The foreman chat.** How the briefing and what they told the crew read in the conversation; also
+3. **Machines and the floor editor with two lines.** Proposed above; Pam to mock.
+4. **Which line a robot works on.** Mark's proposal: the contract gesture again. Put a robot on the
+   shift, then click their line, with everything else dimmed. They keep that line until you change it.
+   With one line there's no second step.
+5. **The foreman chat.** How the briefing and what they told the crew read in the conversation; also
    Pam's row.
 
 ## The drop-in link (for playtesting scale)
