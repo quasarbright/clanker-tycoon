@@ -64,6 +64,15 @@ share a color; two lines can each have a red one. A board offers more contracts 
 own, so a second line roughly doubles what you can take on. The forecast and the recap show each line
 on its own. (Skipping the step with one line, backing out and the color rule are Mark's calls.)
 
+*Pending Mike's approval of Pam's mock* (2026-12-24, `/mnt/project-files/review/contract-onto-a-line/`;
+Mark agrees with both):
+- Switching a contract between Small and Large keeps the line it's on, so you aren't asked again.
+- With two lines, the line slots take the space of the forecast under Start the quarter. The total
+  stays ("+$890 if they all ship", and with a loan, what you keep). The loan breakdown and the "15
+  boxes in 3 shifts" note go: the counts are on the contracts and the slots, the shifts are in the
+  header, and what you owe is under the lender. While nothing is picked, "Pick a contract first" sits
+  where the total goes, so a grayed-out Start still says why. With one line, today's forecast stays.
+
 **Buying a line** (decision 112). A Lines section in the shop, with "Line 2" at about the price of two
 machines (Mark's number, to tune). It arrives with a Supply, Pack and Dock in place and empty slots,
 and the floor editor opens on it.
