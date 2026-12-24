@@ -236,6 +236,11 @@ export async function play(id, handle) {
   if (!c) return;
   await document.fonts.ready;
   markTutorialSeen();
+  // A staged screen opens with the camera already there, not on its way from the menu.
+  const world = ct.scene.world;
+  world.jump = true;
+  world.settle();
   await c.run();
+  setTimeout(() => { world.jump = false; }, 600); // what you do in it glides as usual
   document.body.dataset.case = id;
 }

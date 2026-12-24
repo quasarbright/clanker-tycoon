@@ -20,9 +20,9 @@
     .g-item { display: block; width: 100%; border: 0; background: none; text-align: left; border-radius: 11px; padding: 7px 10px; font-weight: 500; }
     .g-item:hover { background: var(--card); } .g-item.is-on { background: var(--yellow); color: var(--on-yellow); font-weight: 600; }
     .g-main { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 14px; min-width: 0; min-height: 0; }
-    .g-head { background: var(--panel); border-radius: 22px; box-shadow: var(--shade); padding: 13px 18px; display: flex; align-items: center; gap: 12px; min-height: 76px; }
+    .g-head { background: var(--panel); border-radius: 22px; box-shadow: var(--shade); padding: 13px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 76px; }
     .g-head > div:first-child { flex: 1; min-width: 0; } .g-head h1 { font-size: 21px; line-height: 1.25; } .g-head p { color: var(--mute); }
-    .g-set { display: flex; gap: 4px; background: var(--card); border-radius: 13px; padding: 4px; } .g-set button { border: 0; background: none; border-radius: 10px; padding: 7px 13px; font-weight: 600; white-space: nowrap; } .g-set button:hover { background: var(--card2); } .g-set button.is-on { background: var(--yellow); color: var(--on-yellow); }
+    .g-set { display: flex; flex-wrap: wrap; gap: 4px; background: var(--card); border-radius: 13px; padding: 4px; } .g-set button { border: 0; background: none; border-radius: 10px; padding: 7px 13px; font-weight: 600; white-space: nowrap; } .g-set button:hover { background: var(--card2); } .g-set button.is-on { background: var(--yellow); color: var(--on-yellow); }
     .g-stage { position: relative; min-height: 0; overflow: hidden; border-radius: 22px; }
     .g-frame { position: absolute; left: 50%; top: 50%; border: 0; border-radius: 14px; box-shadow: var(--shade); background: var(--panel); transform-origin: 0 0; }
     .g-grid { position: absolute; inset: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; align-content: start; padding: 2px 2px 14px; scrollbar-width: thin; }
@@ -32,6 +32,9 @@
     .g-tile .ct-mark { left: 56%; top: 12px; bottom: auto; font-style: normal; } .g-grid:not([data-state="Thinking"]) .ct-mark { display: none; }
     .g-foot { padding: 6px 18px 10px; font-size: 13px; }
     .g-foot mike-footer { position: static; color: var(--mute) !important; pointer-events: auto; display: block !important; } body:not([data-phase]) .g-foot mike-footer { display: block !important; }
+    /* Not enough room for both: the words get a row of their own, above the buttons. */
+    @media (max-width: 1360px) { .g-head { gap: 9px 12px; padding: 11px 18px; } .g-head > div:first-child { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; } .g-head #replay, .g-head #light { margin-left: auto; } }
+    @media (max-width: 1100px) { body { grid-template-columns: 232px minmax(0, 1fr); } .g-set button { padding: 7px 10px; } .g-head .ct-btn { padding-inline: 14px; } }
   </style>
 </head>
 <body>

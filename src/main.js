@@ -577,6 +577,7 @@ function begin({ force = false } = {}) {
   hear([{ sound: "whistle", x: 50 }]);
   keepTyped();
   buildCrew(); // drop the Let go buttons and the Hire row
+  renderHands(); // the bottom bar at its shift height, so the camera makes room for it
   scene.aim("floor");
 }
 $("#goBtn").addEventListener("click", () => begin());
@@ -1554,13 +1555,13 @@ function renderCoach() {
 }
 
 function frame(now) {
-  const dt = Math.min(0.1, (now - lastFrame) / 1000);
+  const real = Math.max(0, now - lastFrame) / 1000, dt = Math.min(0.1, real); // the sim never leaps after a stall
   lastFrame = now;
   if (game && phase === "run" && started && !paused && !game.over) { step(game, dt); hear(footstepCues(game, feet)); handleEvents(); snapshot(); }
   else feet.clear(); // paused or between shifts: nobody's mid-stride
   const behindMenu = scene.factory.s === demo && demo;
   if (behindMenu) { step(demo, dt); for (const ev of demo.events.splice(0)) scene.factory.event(ev); }
-  scene.frame(dt, !!behindMenu || (phase === "run" && started && !paused && !game?.over));
+  scene.frame(dt, !!behindMenu || (phase === "run" && started && !paused && !game?.over), real);
   if (game && phase !== "menu") render();
   requestAnimationFrame(frame);
 }

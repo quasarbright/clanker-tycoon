@@ -69,7 +69,9 @@ export const scene = {
     for (const [k, m] of Object.entries(f.mach)) { f.removeMachine(k); f.addMachine(k).position.copy(m.position); }
   },
   night(on) { if (world.night !== on) world.setNight(on); },
-  frame(dt, running) { factory.draw(dt, running); world.frame(dt); },
+  /** `real` is the time since the last frame, uncapped: a camera glide takes a second however slow the
+   *  frames are, instead of leaving the floor behind the crew panel for several. */
+  frame(dt, running, real = dt) { factory.draw(dt, running); world.frame(dt, real); },
   /** Screen rectangles: a machine, someone on the floor, your desk, a slot, an item. */
   machine(key) {
     const m = factory.mach[key];

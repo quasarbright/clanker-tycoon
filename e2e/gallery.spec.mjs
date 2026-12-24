@@ -44,3 +44,25 @@ test("the model pages show every robot, skill, trait and machine, and their butt
   await expect(page.frameLocator(".g-frame").locator(".ct-signed")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("the gallery's header never squeezes its words: two short rows at most, in windows from 900 to 1920 wide", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => { window.ctSlowDraw = 1500; });
+  await page.goto("/gallery.html");
+  const ids = await page.locator(".g-item").evaluateAll((els) => els.map((b) => b.dataset.page));
+  // Every model page (each has its own buttons), and the case with the longest description.
+  const longest = await page.evaluate(async () => (await import("/src/cases.js")).CASES.reduce((a, c) => (c.note.length > a.note.length ? c : a)).id);
+  const pages = [...ids.slice(0, ids.indexOf("menu-first") + 1), longest];
+  for (const width of [900, 1100, 1200, 1360, 1361, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const id of pages) {
+      await page.evaluate((id) => document.querySelector(`[data-page="${id}"]`).click(), id);
+      const r = await page.evaluate(() => {
+        const h = document.querySelector(".g-head"), note = document.querySelector("#note"), rows = note.getClientRects()[0].height / parseFloat(getComputedStyle(note).lineHeight || 24);
+        return { height: h.getBoundingClientRect().height, rows, over: h.scrollWidth > h.clientWidth };
+      });
+      expect(r.over, `${id} at ${width}`).toBe(false);
+      expect(r.height, `${id} at ${width}`).toBeLessThanOrEqual(width < 1100 ? 160 : 130);
+    }
+  }
+});

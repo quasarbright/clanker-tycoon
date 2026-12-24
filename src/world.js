@@ -40,6 +40,7 @@ export class World {
     this.scene.add(ground);
     this.pose = { t: new T.Vector3(), d: 30, pitch: 0.9, yaw: 0, ox: 0, oy: 0 };
     this.goal = null;
+    this.jump = false; // true: every new shot cuts instead of gliding (a staged case, src/cases.js)
     this.time = 0;
     this.night = false;
     this.shadowBox(0, 7);
@@ -111,7 +112,7 @@ export class World {
       p.ox = rc.x + rc.w / 2 - this.w / 2 - (x0 + x1) / 2;
       p.oy = rc.y + rc.h / 2 - this.h / 2 - (y0 + y1) / 2;
     }
-    if (now || calm) {
+    if (now || calm || this.jump) {
       this.pose = p;
       this.goal = null;
     } else this.goal = { from: this.pose, to: p, k: 0 };
@@ -128,11 +129,11 @@ export class World {
     this.cam.setViewOffset(this.w, this.h, -p.ox, -p.oy, this.w, this.h);
     this.cam.updateMatrixWorld(true);
   }
-  frame(dt) {
+  frame(dt, real = dt) {
     this.time += dt;
     if (this.goal) {
       const g = this.goal;
-      g.k = Math.min(1, g.k + dt / 0.95);
+      g.k = Math.min(1, g.k + real / 0.95);
       const k = ease(g.k),
         a = g.from,
         b = g.to,
