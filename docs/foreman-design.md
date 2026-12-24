@@ -73,9 +73,16 @@ Mark agrees with both):
   header, and what you owe is under the lender. While nothing is picked, "Pick a contract first" sits
   where the total goes, so a grayed-out Start still says why. With one line, today's forecast stays.
 
-**Buying a line** (decision 112). A Lines section in the shop, with "Line 2" at about the price of two
-machines (Mark's number, to tune). It arrives with a Supply, Pack and Dock in place and empty slots,
+**Buying a line** (decision 112). A Lines section in the shop, with "Line 2" at $400
+(a placeholder to tune; the first idea, two machines or about $200, is too cheap next to what a line
+brings in). It arrives with a Supply, Pack and Dock in place and empty slots,
 and the floor editor opens on it.
+The extra contracts arrive at once, on the board you bought it from, the way buying an assembler
+brings its crates contract. Two lines is the most for now, so the board never holds more than eight
+offers: each line's worth is a Small and a Large of one color, a red side contract, and crates. There's
+one crates offer per line that has an assembler. Machines belong to a line, so a line that's missing
+one can't take that contract, and its slot says so ("Needs paint") like "Already has red". (All Mark's
+calls. Pam's mocks: `/mnt/project-files/review/lines-section/`, waiting on Mike.)
 
 **Opening.** Lines and the Foreman skill open in quarter 6, the quarter after the assembler. Line 2
 gets an introduction the first time it opens (Pam to design how, within "no guidance in a run":
