@@ -265,6 +265,7 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
   whoever spoke last sets its instructions. Only you change a foreman's briefing. Lines sit side by
   side with scroll zoom (no tabs), and contracts are signed per line: click a contract, then click its
   line, with everything else dimmed until you do. Line 2 is bought in the shop (decision 112).
+  You walk between lines through an aisle; zooming only changes the view (decision 113).
 - **Growth keeps the gestures you know.** When a new tier needs more from an action, add a step after it
   instead of swapping it for a different one (Mike turned down dragging contracts onto lines because
   taking one had always been "just a click"; decision 112).

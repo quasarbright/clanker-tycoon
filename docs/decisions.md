@@ -1768,3 +1768,17 @@ you move it to the other line. "A quarter's contracts never share a color" becom
 **Still open:** moving between lines, how a foreman is made on screen, and the foreman chat. The price
 of line 2 ("about two machines") is Mark's number and gets tuned when it's built.
 **Status:** designed, not built. Pam is mocking the click flow.
+
+### 113. You walk between lines (2026-12-24)
+
+**Question (review canvas):** with two lines, how do you get from one to the other?
+**Options:** A, Mark's pick: you're one more body on the floor, and you walk through an aisle that takes
+a few seconds to cross. B: you're stationed at one line for the shift, chosen in scheduling.
+**Picked:** A (Mike, 2026-12-24): "walk between lines."
+**Why:** the player never leaves the floor, and being in one place at a time is what makes a foreman
+worth having.
+**What goes with it (Mark's proposal):** zooming into a line only changes the view and never moves you.
+Talking doesn't depend on where you stand.
+**Still open:** how a foreman is made on screen, the foreman chat, and Mike's word on Pam's mocks of the
+click flow and the Lines section.
+**Status:** designed, not built.

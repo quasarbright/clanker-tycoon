@@ -220,8 +220,9 @@ don't model loans, so this comes from the rules, not from a run.
 ## Log
 
 - 2026-12-24: line 2 is bought in the shop, as I picked. Dragging contracts onto lines missed: Mike
-  wants the click that already takes a contract, then a click on the line (decision 112). Open: moving
-  between lines, making a foreman, the foreman chat.
+  wants the click that already takes a contract, then a click on the line (decision 112). You walk
+  between lines, as I picked (decision 113). Open: making a foreman, the foreman chat, and Pam's mocks
+  of the click flow and the Lines section.
 - 2026-12-23: logged the facelift, night shifts and the gallery (decisions 107 to 109). My calls on the
   facelift playtest's loose ends: four built (decision 110), borrowing between shifts got a hesitant yes from Mike and is built (decision 111).
 - 2026-12-04: foreman verdicts (decision 105). Mike took B on Q1: foremen act on their own, so my

@@ -1,6 +1,6 @@
 # Foremen and a second line: design
 
-Status: **agreed in shape (Mike's verdicts, decisions 105 and 112); open questions below; nothing
+Status: **agreed in shape (Mike's verdicts, decisions 105, 112 and 113); open questions below; nothing
 built.** Started by decision 104. The rest of the long-term shape is in
 [progression-design.md](progression-design.md).
 
@@ -55,6 +55,10 @@ doesn't carry anything and stands at their line's desk. Wage: their usual wage p
 Supply, Pack, Dock and desk. Both lines are on screen at once, smaller, and you scroll to zoom into
 one. No tabs. Mike has turned them down twice.
 
+**You walk between lines** (decision 113). You're one more body on the floor: an aisle joins the lines
+and takes a few seconds to cross. The zoom is only a view and never moves you. Talking never depends
+on where you stand (one robot at a time, wherever you are).
+
 **Contracts per line** (decision 112). Every contract is taken for one line, and only boxes shipped at
 that line's Dock count. (Mike: without that, "lines are basically just one big factory".) You click a
 contract to take it, as with one line, then click the line it goes to; everything else is dimmed until
@@ -108,16 +112,12 @@ probably the shop item itself, like the dated shutters, rather than a coach).
 
 ## Open questions
 
-1. **Moving between lines.** Mark's pick: you're one more body on the floor and walk between lines
-   through an aisle, a few seconds' walk, and the zoom is only a view. Talking never depends on where
-   you stand (you can talk to one robot at a time, wherever you are). Alternative: you're stationed
-   at one line for the shift, chosen in scheduling.
-2. **Making a foreman, on screen.** That it's a trained skill is agreed; how it looks is Pam's row.
-3. **Machines and the floor editor with two lines.** Proposed above; Pam to mock.
-4. **Which line a robot works on.** Mark's proposal: the contract gesture again. Put a robot on the
+1. **Making a foreman, on screen.** That it's a trained skill is agreed; how it looks is Pam's row.
+2. **Machines and the floor editor with two lines.** Proposed above; Pam to mock.
+3. **Which line a robot works on.** Mark's proposal: the contract gesture again. Put a robot on the
    shift, then click their line, with everything else dimmed. They keep that line until you change it.
    With one line there's no second step.
-5. **The foreman chat.** How the briefing and what they told the crew read in the conversation; also
+4. **The foreman chat.** How the briefing and what they told the crew read in the conversation; also
    Pam's row.
 
 ## The drop-in link (for playtesting scale)

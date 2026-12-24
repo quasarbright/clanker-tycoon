@@ -111,7 +111,7 @@ Agreed direction, not built yet. Roughly in roadmap order.
 - **Buying more floor.** More slots on the grid, so the floor grows with the business (Mike: "buying
   slots later is a good idea. I like that"; decision 86).
 - **A second line** (designed, decisions 105, 112; built with foremen). Bought in a Lines section of the
-  shop. You click a contract, then click the line it goes to.
+  shop. You click a contract, then click the line it goes to. You walk between lines (decision 113).
 - **Buying another factory.** Later (Mike: "Might get tricky later when we have
   multiple factories and also have to think about how we buy another factory and all that, but
   we'll think about that later").
