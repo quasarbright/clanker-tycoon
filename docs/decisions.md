@@ -1743,4 +1743,6 @@ loan question ... People usually don't hire their whole crew, I imagine. Althoug
 let's do it." So it should stay small: the same lender and the same slip, nothing new to learn.
 **Replaces:** decision 100's "loans stay a board thing". Its other half holds: no loans while a shift
 is running.
-**Status:** being built.
+**Status:** built (7e6c276, d988aac), in Pam's placement by Start. The quarter recap gained a
+"Borrowed +$100" line for a loan taken between shifts, and the loan isn't counted in "This quarter",
+because a loan isn't earnings.
