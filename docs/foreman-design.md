@@ -58,6 +58,10 @@ one. No tabs. Mike has turned them down twice.
 **You walk between lines** (decision 113). You're one more body on the floor: an aisle joins the lines
 and takes a few seconds to cross. The zoom is only a view and never moves you. Talking never depends
 on where you stand (one robot at a time, wherever you are).
+The way across is a crosswalk over the road, a short path and a doorway in Line 2's left wall, level with
+the desks (Pam's mock, picture 9 in `/mnt/project-files/review/two-line-floor/`, waiting on Mike). A
+truck waits at its stop line while anyone is on the crosswalk and never blocks it. Trucks are only for
+looks: a box counts as shipped at the Dock, so standing on the crosswalk can't slow a line down.
 
 **Contracts per line** (decision 112). Every contract is taken for one line, and only boxes shipped at
 that line's Dock count. (Mike: without that, "lines are basically just one big factory".) You click a
@@ -124,10 +128,7 @@ probably the shop item itself, like the dated shutters, rather than a coach).
 ## Open questions
 
 1. **Making a foreman, on screen.** That it's a trained skill is agreed; how it looks is Pam's row.
-2. **What the aisle looks like.** Decision 113 has you walk between lines, and the mocks so far show a
-   road with trucks between them and a wall on Line 2's side. Pam to draw the crossing. Trucks never
-   hit or block anyone.
-3. **The foreman chat.** How the briefing and what they told the crew read in the conversation; also
+2. **The foreman chat.** How the briefing and what they told the crew read in the conversation; also
    Pam's row.
 
 ## The drop-in link (for playtesting scale)
