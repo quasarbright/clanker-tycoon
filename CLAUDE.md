@@ -263,7 +263,11 @@ ideas live in `docs/ideas.md` and don't get built until Mike asks.
   (stalls, a robot running in circles), and bring you anything outside the briefing. "Go fill
   orders" must work every time. No custody: you and the foreman can both talk to any robot, and
   whoever spoke last sets its instructions. Only you change a foreman's briefing. Lines sit side by
-  side with scroll zoom (no tabs), and contracts are signed per line.
+  side with scroll zoom (no tabs), and contracts are signed per line: click a contract, then click its
+  line, with everything else dimmed until you do. Line 2 is bought in the shop (decision 112).
+- **Growth keeps the gestures you know.** When a new tier needs more from an action, add a step after it
+  instead of swapping it for a different one (Mike turned down dragging contracts onto lines because
+  taking one had always been "just a click"; decision 112).
 - Runs are endless (Mike: "the contracts get crazier and eventually they'll die"). Growing bigger
   can't mean a new first-class concept per tier: foremen are one, and there's only room for a few.
 - Story and writing wait for the polish phase, once the mechanics are settled.

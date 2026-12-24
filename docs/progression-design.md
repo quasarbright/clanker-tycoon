@@ -77,7 +77,8 @@ that one more miss ends it.
 
 **Growth (not built).** Contracts pay for robots, then machines, then a second line that turns the
 first one's output into something bigger: Line A paints and boxes, Line B builds mixed crates, Line
-C ships. A mistake upstream starves the line downstream.
+C ships. A mistake upstream starves the line downstream. You buy a line in
+the shop, and each contract you take goes to one line (decision 112).
 
 **Foremen (not built).** Past two lines, you can't keep up talking to every robot, so you promote
 one to run a line. You brief the foreman; the foreman writes their crew's instructions, which you

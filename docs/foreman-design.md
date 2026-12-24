@@ -1,6 +1,6 @@
 # Foremen and a second line: design
 
-Status: **agreed in shape (Mike's verdicts 2026-12-04, decision 105); open questions below; nothing
+Status: **agreed in shape (Mike's verdicts, decisions 105 and 112); open questions below; nothing
 built.** Started by decision 104. The rest of the long-term shape is in
 [progression-design.md](progression-design.md).
 
@@ -55,26 +55,32 @@ doesn't carry anything and stands at their line's desk. Wage: their usual wage p
 Supply, Pack, Dock and desk. Both lines are on screen at once, smaller, and you scroll to zoom into
 one. No tabs. Mike has turned them down twice.
 
+**Contracts per line** (decision 112). Every contract is taken for one line, and only boxes shipped at
+that line's Dock count. (Mike: without that, "lines are basically just one big factory".) You click a
+contract to take it, as with one line, then click the line it goes to; everything else is dimmed until
+you do. With one line there's no second step. Clicking the contract again, or Esc, backs out.
+Clicking a taken contract lets it go, which is also how you move it. Contracts on the same line never
+share a color; two lines can each have a red one. A board offers more contracts the more lines you
+own, so a second line roughly doubles what you can take on. The forecast and the recap show each line
+on its own. (Skipping the step with one line, backing out and the color rule are Mark's calls.)
+
+**Buying a line** (decision 112). A Lines section in the shop, with "Line 2" at about the price of two
+machines (Mark's number, to tune). It arrives with a Supply, Pack and Dock in place and empty slots,
+and the floor editor opens on it.
+
 **Opening.** Lines and the Foreman skill open in quarter 6, the quarter after the assembler. Line 2
 gets an introduction the first time it opens (Pam to design how, within "no guidance in a run":
 probably the shop item itself, like the dated shutters, rather than a coach).
 
 ## Open questions (on the review canvas)
 
-1. **Contracts per line** (Mike: without them "lines are basically just one big factory").
-   Pick (Pam's B, which Mark switched to): every contract is signed for one line, and only boxes
-   shipped at that line's Dock count. The board keeps its shape. Each line has a slot on it, and
-   you drag a contract onto a line's slot. A board offers more contracts the more lines you own, so
-   a second line roughly doubles what you can take on. The forecast and the recap show each line on
-   its own. Alternative (Mark's first pick): a row of offers per line. Pam turned it down because it
-   pushes the shop off a page that must never scroll, and it grows with every line.
-2. **Moving between lines.** Mark's pick: you're one more body on the floor and walk between lines
+1. **Moving between lines.** Mark's pick: you're one more body on the floor and walk between lines
    through an aisle, a few seconds' walk, and the zoom is only a view. Talking never depends on where
    you stand (you can talk to one robot at a time, wherever you are). Alternative: you're stationed
    at one line for the shift, chosen in scheduling.
-3. **Buying a line.** Mark's pick: a Lines section in the shop (opens quarter 6) with "Line 2" at
-   about the price of two machines. It arrives with a Supply, Pack and Dock in place and empty slots,
-   and the floor editor opens on it. Look and the introduction are Pam's.
+2. **Making a foreman, on screen.** That it's a trained skill is agreed; how it looks is Pam's row.
+3. **The foreman chat.** How the briefing and what they told the crew read in the conversation; also
+   Pam's row.
 
 ## The drop-in link (for playtesting scale)
 

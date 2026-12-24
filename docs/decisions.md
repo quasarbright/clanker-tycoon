@@ -1746,3 +1746,25 @@ is running.
 **Status:** built (7e6c276, d988aac), in Pam's placement by Start. The quarter recap gained a
 "Borrowed +$100" line for a loan taken between shifts, and the loan isn't counted in "This quarter",
 because a loan isn't earnings.
+
+### 112. Line 2 is bought in the shop; you click a contract, then its line (2026-12-24)
+
+**Questions (review canvas):** where you buy a second line, and how a contract gets its line
+(decision 105 made contracts per line).
+**Options, buying a line:** A, Mark's pick: a Lines section in the shop. B: a For Sale lot beside
+your floor.
+**Options, contracts:** A, Pam's and Mark's pick: drag a contract onto a line's slot. B: a row of
+offers per line.
+**Picked** (Mike, 2026-12-24): the shop for the line. For contracts, neither as drawn: "drag is ok but
+that's different from the ui ux we had before where it's just a click. maybe you buy a contract and
+then you have to click which line to go to. everything else dimmed until you do." So you click a
+contract to take it, as today, then click the line it goes to, and everything else is dimmed until
+you do.
+**Why:** one line already taught you that a click takes a contract. Growing to two lines adds a step
+after that click and leaves the click alone.
+**Mark's calls on the details (not Mike's words):** with one line there's no second step. Clicking the
+contract again, or Esc, backs out. Clicking a taken contract lets it go, as today, and that's also how
+you move it to the other line. "A quarter's contracts never share a color" becomes a rule per line.
+**Still open:** moving between lines, how a foreman is made on screen, and the foreman chat. The price
+of line 2 ("about two machines") is Mark's number and gets tuned when it's built.
+**Status:** designed, not built. Pam is mocking the click flow.
