@@ -158,6 +158,9 @@ body[data-phase="run"] .ct-coach { position: absolute; left: 0; bottom: calc(100
 #editFloorBtn.is-new { animation: editPulse 1.4s ease-in-out infinite; } #editFloorBtn.is-new .ct-badge { background: var(--yellow); color: var(--on-yellow); }
 @keyframes editPulse { 50% { box-shadow: 0 4px 0 var(--l), 0 0 0 7px #ffc62e99; } }
 .ct-crew-ready { flex: 0 1 auto; flex-wrap: wrap; gap: 4px 14px; min-width: 0; } .ct-crew-ready:empty { display: none !important; }
+/* short of the crew's pay: the words on two lines, then the lender, on the same row as Start (Pam) */
+.ct-crew-ready:has(.ct-lender-peek) { flex-wrap: nowrap; gap: 14px; padding-block: 5px; } .ct-crew-ready:has(.ct-lender-peek) .ct-planbar-note { white-space: nowrap; } .ct-crew-ready .ct-lender-peek { flex: none; gap: 9px; font-size: 15px; } .ct-crew-ready .ct-lender-peek img { width: 44px; height: 44px; }
+@media (max-width: 1330px) { .ct-crew-ready:has(.ct-lender-peek) .ct-planbar-note, .ct-crew-ready .ct-lender-peek { font-size: 14px; } }
 .ct-ready { display: inline-flex; align-items: center; gap: 7px; min-width: 0; } .ct-ready-faces { display: flex; flex: none; } .ct-ready-faces > * + * { margin-left: -7px; } .ct-ready .ct-face { width: 28px; height: 28px; }
 .ct-ready.is-ok { color: var(--good); } .ct-ready.is-bad { color: var(--bad); } .ct-ready b { color: var(--ink); }
 .ct-planbar-note { color: var(--mute); line-height: 1.3; } .ct-planbar-note .ct-planbar-note { padding: 0; } .ct-planbar-note.is-bad { color: var(--bad); font-weight: 600; }

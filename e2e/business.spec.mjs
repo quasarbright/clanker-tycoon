@@ -784,7 +784,7 @@ test("short before a shift, the lender leans in by Start: same loans, never whil
   await endShift(page, [2]);
   await page.click('[data-go="next"]');
   await page.evaluate(() => { ct.quarter.money = 8; });
-  await expect(page.locator("#crewReady")).toContainText("This crew costs $15 for the shift, and you have $8.");
+  await expect(page.locator("#crewReady")).toContainText("This crew costs $15 and you have $8. Take someone off the shift to start.");
   await expect(lean).toHaveText("Need some money?");
   await expect(page.locator("#goBtn")).toBeDisabled();
   await lean.click();
@@ -822,6 +822,36 @@ test("short before a shift, the lender leans in by Start: same loans, never whil
   expect(errors).toEqual([]);
 });
 
+test("the lender by Start keeps the plan bar one 56px row, and his slip clear of the crew panel (Pam)", async ({ page }) => {
+  test.setTimeout(90_000);
+  for (const [width, height] of [[1440, 900], [1200, 720]]) {
+    await page.setViewportSize({ width, height });
+    for (const id of ["plan-short", "plan-alone", "plan-short-slip", "plan-short-max"]) {
+      await page.goto(`/index.html?case=${id}`);
+      await expect(page.locator(`body[data-case="${id}"]`)).toBeAttached();
+      await expect(page.locator("#crewReady [data-lender]")).toBeVisible();
+      // The widest it gets: a big crew's pay, in three digits.
+      if (id === "plan-short") await page.locator("#crewReady .ct-planbar-note").evaluate((e) => { e.innerHTML = e.innerHTML.replace("$30", "$130").replace("$25", "$125"); });
+      const m = await page.evaluate(() => {
+        const box = (q) => document.querySelector(q).getBoundingClientRect();
+        const slip = box("#lenderSlip"), face = box("#crewReady [data-lender] img"), s = document.querySelector("#lenderSlip");
+        return { bar: box(".ct-planbar").height, note: box("#crewReady .ct-planbar-note").height, right: box("#crewReady").right, barRight: box(".ct-planbar").right,
+          open: !s.hidden, slipRight: slip.right, gap: face.top - slip.bottom, top: slip.top, tail: slip.left + 2 + parseFloat(s.style.getPropertyValue("--tail")) + 9 - (face.left + face.width / 2) };
+      });
+      const at = `${id} at ${width}`;
+      expect(Math.round(m.bar), at).toBe(56);
+      expect(m.note, at).toBeLessThan(46); // two lines
+      expect(m.right, at).toBeLessThanOrEqual(m.barRight + 0.5);
+      expect(m.open, at).toBe(/slip|max/.test(id));
+      if (!m.open) continue;
+      expect(m.slipRight, at).toBeLessThanOrEqual(m.barRight + 0.5);
+      expect(Math.round(m.gap), at).toBe(14);
+      expect(m.top, at).toBeGreaterThanOrEqual(8);
+      expect(Math.abs(m.tail), at).toBeLessThan(4);
+    }
+  }
+});
+
 test("too broke to pay anyone: the lender leans in there too, and at three loans he refuses", async ({ page }) => {
   await openBoard(page);
   await page.evaluate(() => { ct.biz.loans = [110, 110, 275]; });
@@ -843,7 +873,7 @@ test("too broke for any robot: Start lets you work the shift alone (being broke 
   await expect(page.locator("#goBtn")).toBeDisabled(); // you can afford a crew: schedule one
   await page.evaluate(() => { ct.quarter.money = 2; ct.step(0); });
   await expect(page.locator("#goBtn")).toBeEnabled();
-  await expect(page.locator("#crewReady")).toHaveText("You can't pay anyone this shift: Blip costs $5 and you have $2. Start works it yourself.Need some money?");
+  await expect(page.locator("#crewReady")).toHaveText("Even Blip costs $5, and you have $2. Press Start to work alone.Need some money?");
   // Funds are prominent on the floor in a quarter (Mike): the big display face, not the small mono line.
   expect(parseFloat(await page.locator("#labor").evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(22);
   // Each robot you can't afford says how much you're short, like Recruit, Train and Buy.

@@ -588,7 +588,7 @@ const cantAfford = (c) => !!quarter && payroll() + c.wage > quarter.money;
  *  has to be scheduled, everyone scheduled has to be Ready, and the budget has to cover them. */
 const names = (ws) => ws.map((w) => w.hire.name).join(" and ");
 function startBlocker() {
-  if (cantPay()) return `This crew costs ${usd(payroll())} for the shift, and you have ${money(quarter.money)}. ${WORDS.takeSomeoneOff} to start.`;
+  if (cantPay()) return `This crew costs ${usd(payroll())} and you have ${money(quarter.money)}. ${WORDS.takeSomeoneOff} to start.`;
   if (!game.workers.length) {
     // Too broke for even your cheapest robot: you can still work the shift alone (Mark: being broke
     // flows into missed contracts, and reputation, instead of a separate ending).
@@ -617,13 +617,13 @@ function renderReady() {
   $("#goBtn").dataset.tooltip = blocker || "";
   const el = $("#crewReady");
   if (short) {
-    el.innerHTML = `<span class="ct-planbar-note is-bad">${blocker}</span>${lenderAtStart()}`;
+    el.innerHTML = shortHTML(blocker);
     bindLenders();
     return;
   }
   if (!game.workers.length) {
     const cheapest = cheapestOnRoster();
-    el.innerHTML = cheapest && cheapest.wage > quarter.money ? `<span class="ct-planbar-note is-bad">${aloneLine(cheapest.name, cheapest.wage, quarter.money)}</span>${lenderAtStart()}`
+    el.innerHTML = cheapest && cheapest.wage > quarter.money ? shortHTML(aloneLine(cheapest.name, cheapest.wage, quarter.money))
       : level.pool.length ? `<span class="ct-planbar-note">${WORDS.schedule} your crew for this shift and give them instructions first. Start begins the clock; the schedule is set then.</span>` : "";
     bindLenders();
     return;
@@ -642,7 +642,7 @@ function renderReady() {
 }
 /** Short of the crew's pay before a shift of your business: the lender leans in beside the line that
  *  says so, with the same loans as on the board. Never once the shift runs. */
-const lenderAtStart = () => (level.contracts && biz ? lenderPeekHTML() : "");
+const shortHTML = (line) => `<span class="ct-planbar-note is-bad">${line.replace(". ", ".<br> ")}</span>${level.contracts && biz ? lenderPeekHTML() : ""}`;
 /** By Start, in a quarter: this shift's crew pay, the budget after it, and whether shifts like it
  *  cover the rest of the quarter. Updates as robots go on or off the shift (Pam's plan, decision 71). */
 function renderShiftCost(short) {
@@ -2305,14 +2305,16 @@ function renderSlip() {
     takeLoan(+b.dataset.loan);
   }));
   slip.querySelector("[data-slip-close]").addEventListener("click", (e) => { e.stopPropagation(); slipAt = null; renderSlip(); });
-  // Above the peek, its tail pointing at him; below if there's no room.
-  const r = at.getBoundingClientRect(), h = slip.offsetHeight, w = slip.offsetWidth;
+  // Above the peek, its tail pointing at him; below if there's no room. By Start it stays left of the
+  // plan bar's right edge, so it never covers the crew panel (Pam).
+  const board = boardIsUp(), r = (board ? at : at.querySelector("img")).getBoundingClientRect(), h = slip.offsetHeight, w = slip.offsetWidth;
+  const face = board ? r.left + 13 : r.left + r.width / 2, edge = board ? innerWidth - 8 : $(".ct-planbar").getBoundingClientRect().right;
   const above = r.top - 14 - h >= 8;
-  const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + 13 - 40));
+  const left = Math.max(8, Math.min(edge - w, face - 40));
   slip.classList.toggle("is-below", !above);
   slip.style.top = `${above ? r.top - 14 - h : r.bottom + 14}px`;
   slip.style.left = `${left}px`;
-  slip.style.setProperty("--tail", `${Math.max(12, r.left + 13 - left - 10)}px`);
+  slip.style.setProperty("--tail", `${Math.max(12, face - left - 10)}px`);
 }
 document.addEventListener("click", (e) => { if (slipAt != null && !e.target.closest?.("#lenderSlip, [data-lender]")) { slipAt = null; renderSlip(); } });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && slipAt != null) { slipAt = null; renderSlip(); } });
