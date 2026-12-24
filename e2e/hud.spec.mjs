@@ -111,3 +111,30 @@ test("everything on a shop card stays inside it, at every size, broke or not", a
     }
   }
 });
+
+test("a machine's words fit its card whole, whatever is on offer and whether it's your first or second", async ({ page }) => {
+  await page.goto("/?case=board-open");
+  await expect(page.locator('body[data-case="board-open"]')).toBeAttached();
+  for (const [width, height] of [[1200, 720], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    const { seen, bad } = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const seen = new Set(), bad = new Set();
+      for (const own of [[], ["paint"], ["paint", "assembler"]]) for (const money of [900, 25]) for (let quarters = 4; quarters < 16; quarters++) {
+        Object.assign(ct.biz, { quarters, money: 9999, machines: [], upgrades: [], boughtNow: [] });
+        for (const id of own) ct.buy(id);
+        Object.assign(ct.biz, { boughtNow: [], money });
+        ct.renderBoard();
+        for (const card of document.querySelectorAll("#machines .ct-machine")) {
+          const blurb = card.querySelector(".ct-biz-blurb"), name = `${card.querySelector("b").textContent}${/This is/.test(blurb.textContent) ? " (second)" : ""}`;
+          seen.add(name);
+          if (blurb.getBoundingClientRect().bottom > card.getBoundingClientRect().bottom - 2) bad.add(`${name} runs out of its card`);
+          if (blurb.scrollHeight > blurb.clientHeight + 1) bad.add(`${name} is cut short`);
+        }
+      }
+      return { seen: [...seen], bad: [...bad] };
+    });
+    expect(seen).toEqual(expect.arrayContaining(["Sturdy paint machine (second)", "Assembler (second)", "Paint machine", "Bigger pack table"]));
+    expect(bad, `${width}x${height}`).toEqual([]);
+  }
+});

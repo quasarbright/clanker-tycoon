@@ -73,8 +73,8 @@ export const repayOf = (biz, pay) => repay([...biz.loans], pay);
  */
 export const SHOP = [
   { id: "paint", kind: "paint", station: "PAINT", name: "Paint machine", price: 80, wear: 10, blurb: "Paints widgets. Needs servicing every 10 jobs." },
-  { id: "sturdy", kind: "paint", station: "PAINT", name: "Sturdy paint machine", price: 170, wear: 5, blurb: "Paints widgets. Wears 5% a job: half the servicing." },
-  { id: "assembler", kind: "assemble", station: "ASSEMBLE", name: "Assembler", price: 120, wear: 10, blurb: "Puts a red, a blue and a green box together into one crate. Wears 10% a crate." },
+  { id: "sturdy", kind: "paint", station: "PAINT", name: "Sturdy paint machine", price: 170, wear: 5, blurb: "Wears 5% a job: half the servicing." },
+  { id: "assembler", kind: "assemble", station: "ASSEMBLE", name: "Assembler", price: 120, wear: 10, blurb: "A red, blue and green box become one crate. Wears 10% a crate." },
   { id: "bigpack", name: "Bigger pack table", price: 50, caps: { PACK: 9 }, blurb: "Pack holds 9 things instead of 6." },
   { id: "bigbins", name: "Bigger bins", price: 30, caps: { BIN: 10 }, blurb: "Each bin holds 10 instead of 5." },
 ];

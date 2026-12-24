@@ -346,6 +346,8 @@ body:not([data-phase="menu"]) mike-footer, body:has(#startScreen.is-hidden) mike
 @media (max-height: 860px) { .ct-board { gap: 10px; padding-top: 12px; } .ct-board-money, .ct-board-rep { min-height: 88px; padding-block: 5px; } .ct-lender-spot img { width: 48px; height: 48px; } .ct-offer { min-height: 214px; } .ct-shop-list { grid-auto-rows: 92px; --row-top: 6px; } .ct-biz-bot .ct-face { width: 70px; height: 70px; } }
 @media (max-width: 1400px) { .ct-biz-bot { --row-top: 4px; } .ct-biz-bot .ct-btn { min-height: 38px; margin-bottom: 3px; } .ct-biz-bot .ct-robot-blurb { -webkit-line-clamp: 1; } .has-crates .ct-offer-head { white-space: nowrap; gap: 6px; } }
 @media (max-width: 1400px) { .ct-size-name, .ct-size-count { font-size: 15px; } .ct-sig { width: 84px; font-size: 17px; } .ct-biz-bot { grid-template-columns: 62px minmax(0, 1fr) 146px; gap: 6px; padding-right: 8px; } .ct-biz-bot .ct-face { width: 62px; height: 62px; } .ct-biz-bot .ct-btn { font-size: 14px; } .ct-biz-blurb { font-size: 13px; } }
+/* Narrow: a machine's picture gives up some room and every shop row grows a little, so the longest blurb ("This is Paint 2.") fits. */
+@media (max-width: 1330px) { .ct-shop-list { grid-auto-rows: 94px; } .ct-machine { grid-template-columns: 50px minmax(0, 1fr) 146px; } .ct-machine .ct-face { width: 50px; height: 50px; } } @media (max-width: 1240px) { .ct-shop-list { grid-auto-rows: 100px; } }
 
 /* the end of a shift or a quarter: a paper recap with rubber stamps */
 .ct-recap-card { width: min(620px, 100%); max-height: 100%; overflow-y: auto; background: var(--paper); color: var(--paper-ink); border-radius: 5px; box-shadow: 0 24px 50px #14161a70, 0 2px 0 var(--paper-lip); padding: 26px 34px 24px; text-align: center; }

@@ -2216,7 +2216,7 @@ function renderBoard() {
     const done = biz.boughtNow.includes(m.id) && !(m.station && canAdd(biz, m));
     const second = m.station && biz.machines.some((x) => SHOP.find((y) => y.id === x.id).kind === m.kind) ? STATIONS[`${m.station}_2`].label : "";
     return `<div class="ct-biz-bot ct-machine ${done ? "is-done" : ""}">
-      <img class="ct-face" src="${shopPic(m)}" alt=""><div><div><b>${m.name}</b></div><div class="ct-biz-blurb">${m.blurb}${second && ` This one is ${second}.`}</div></div>
+      <img class="ct-face" src="${shopPic(m)}" alt=""><div><div><b>${m.name}</b></div><div class="ct-biz-blurb">${m.blurb}${second && ` This is ${second}.`}</div></div>
       <div class="ct-biz-act">${done ? `<span class="ct-owned">${CHECK} ${WORDS.bought}</span>` : `${shopAct(`<button class="ct-btn is-gold" data-buy="${m.id}" ${short(m.price)}>Buy ${usd(m.price)}</button>`, m.price)}`}</div>
     </div>`;
   }).join("") + `<p class="ct-offer-note">${WORDS.ownedSoFar}: ${mine.length ? mine.join(", ") : "nothing yet"}.</p>`;
