@@ -88,23 +88,34 @@ one crates offer per line that has an assembler. A line that has no machine for 
 take it, and its slot says so ("Needs paint", "Needs an assembler") like "Already has red". (All Mark's
 calls. Pam's mocks: `/mnt/project-files/review/lines-section/`, waiting on Mike.)
 
-**Machines and the floor editor with two lines** (Mark's proposal, 2026-12-24; Pam to mock, not seen by
-Mike). Buying doesn't change: a machine goes to storage, and where you place it decides its line, so
+**Machines and the floor editor with two lines** (Mark's rules, Pam's mocks in
+`/mnt/project-files/review/two-line-floor/`, 2026-12-24; waiting on Mike). Buying doesn't change: a machine goes to storage, and where you place it decides its line, so
 there's no line to pick in the shop.
 - **One storage for the business.** Edit floor shows both lines side by side with one "In storage" list.
   You drag a machine onto a free slot on either line, or from one line to the other, and dropping it on
   another machine swaps them, as today.
 - **What came with a line stays with it.** Supply, Pack and the bins move around their own line only.
-  Machines you bought can go anywhere. The Dock and desk are bolted down.
+  Machines you bought can go anywhere. The Dock and desk are bolted down. Picking up Supply, Pack or a
+  bin dims the other line; held over it, a red tag says "Supply stays on Line 2", and letting go puts
+  it back.
 - **Two of each per line.** That's exactly a line's eight slots: Supply, Pack, two bins, two paint
   machines, two assemblers. Names count within a line, so each line has its own Paint and Paint 2. A
-  machine keeps its wear when it moves.
+  machine keeps its wear when it moves. A third of a kind gets the red tag "Line 1 already has two",
+  unless the drop is a swap that leaves the line with two.
 - **Upgrades cover every line.** Bigger bins and the bigger pack table are bought once.
 - **A stored machine counts at the board.** A line can take a painted contract if it has a paint machine
   or there's a spare one in storage, and one spare covers one line. New machines you didn't place go to
   the line whose contracts need them at Start.
 - **Shop text.** "Machines wait in storage until you place them with Edit floor. Up to two of each per
   line." and "Owned so far: Paint (Line 1), Assembler (in storage)." With one line, today's text stays.
+
+**Which line a robot works on** (same status). Press Schedule, then click the robot's line, with
+everything else dimmed. You're only asked the first time: after that, Schedule puts them back on their
+line. "Change line" in their chat opens the same pick; Cancel, Esc or a click outside the lines backs
+out. Only before Start, like scheduling and Edit floor. A robot who changes line keeps their
+instructions and reads them again, since the machines and contracts there are different. The crew list
+is grouped under Line 1 and Line 2, each with its pay per shift, and each line's contract tickets sit
+above that line. With one line, none of this shows.
 
 **Opening.** Lines and the Foreman skill open in quarter 6, the quarter after the assembler. Line 2
 gets an introduction the first time it opens (Pam to design how, within "no guidance in a run":
@@ -113,11 +124,10 @@ probably the shop item itself, like the dated shutters, rather than a coach).
 ## Open questions
 
 1. **Making a foreman, on screen.** That it's a trained skill is agreed; how it looks is Pam's row.
-2. **Machines and the floor editor with two lines.** Proposed above; Pam to mock.
-3. **Which line a robot works on.** Mark's proposal: the contract gesture again. Put a robot on the
-   shift, then click their line, with everything else dimmed. They keep that line until you change it.
-   With one line there's no second step.
-4. **The foreman chat.** How the briefing and what they told the crew read in the conversation; also
+2. **What the aisle looks like.** Decision 113 has you walk between lines, and the mocks so far show a
+   road with trucks between them and a wall on Line 2's side. Pam to draw the crossing. Trucks never
+   hit or block anyone.
+3. **The foreman chat.** How the briefing and what they told the crew read in the conversation; also
    Pam's row.
 
 ## The drop-in link (for playtesting scale)
